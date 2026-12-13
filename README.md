@@ -50,15 +50,15 @@ instantly. Manage it with `ocd service status|stop|restart`, or run `ocd --stand
 
 ## Speed and size
 
-Linux x86_64, the official opencode 2.4.6 release binary and a release build of ocd tracking 2.4.6, the same mock
-model and isolated folders; medians of 9 runs (5 server starts), measured 2026-12-12:
+Linux x86_64, the official opencode 2.4.6 release binary and the ocd v0.5.6 release binary, the same mock model and
+isolated folders; medians of 9 runs (5 server starts), measured 2026-12-13:
 
-| Measure | opencode 2.4.6 | ocd |
+| Measure | opencode 2.4.6 | ocd v0.5.6 |
 |---|---:|---:|
-| `run` with one tool call | 1.87 s | **0.60 s** |
-| Server ready after start | 290 ms | **57 ms** |
-| Idle server memory | 133 MB | **36 MB** |
-| Peak memory during `run` | 298 MB | **242 MB** |
+| `run` with one tool call | 1.92 s | **0.68 s** |
+| Server ready after start | 289 ms | **63 ms** |
+| Idle server memory | 132 MB | **35 MB** |
+| Peak memory during `run` | 302 MB | **243 MB** |
 | Binary size (web UI included) | 273 MB | **117 MB** |
 
 ## Compatibility at a glance
@@ -81,7 +81,7 @@ upstream runs on Linux x86_64.
 ```sh
 git clone https://github.com/sphinxid/ocd.git && cd ocd
 cargo build --release -p ocd          # needs Rust 1.88+ and a C compiler
-./target/release/ocd --version        # ocd v0.5.5+3.1a2b3c4 (opencode 2.4.6)
+./target/release/ocd --version        # ocd v0.5.6+1a2b3c4 (opencode 2.4.6)
 ```
 
 Web UI, version stamping, tests and releases: **[docs/BUILDING.md](docs/BUILDING.md)**.

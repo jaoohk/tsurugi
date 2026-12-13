@@ -47,8 +47,8 @@ The build works out its version from the git tags, the same way the release work
 
 | Checkout | `ocd --version` |
 |---|---|
-| Exactly at tag `v0.5.5` | `ocd v0.5.5+<commit> (opencode 2.4.6)`, the same as that release's binary |
-| Three commits after `v0.5.5` | `ocd v0.5.5+3.<commit> (opencode 2.4.6)` |
+| Exactly at tag `v0.5.6` | `ocd v0.5.6+<commit> (opencode 2.4.6)`, the same as that release's binary |
+| Three commits after `v0.5.6` | `ocd v0.5.6+3.<commit> (opencode 2.4.6)` |
 | No `v*` tag | `ocd v20261121.124153+<commit> (opencode 2.4.6)`: the build time in UTC |
 | Not a git checkout | The build time and a random hash |
 
