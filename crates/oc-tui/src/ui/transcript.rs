@@ -1067,7 +1067,18 @@ fn shell_display(ctx: &RCtx, key: &str, part: Option<&ToolPart>, shell_id: Optio
     let expandable = shell_id.is_some() || overflow;
     let click = if expandable { Some(Click::ToggleTool(format!("shell:{key}"))) } else { None };
     let err = error.or_else(|| part.and_then(tool_error)).map(|e| (e, t.text.feedback.error.base));
-    block(ctx, vec![], body, err, click)
+    // One compact header (colored action icon + "Command"), the command and its
+    // output underneath: no panel around a single shell call.
+    let mut head = action_icons::icon_seg(Icon::Run, IconStyle::from_config(ctx.config), t).into_iter().collect::<Vec<_>>();
+    head.push(s("Command", t.text.muted));
+    let mut out = vec![SLine::new(head).on_click(click.clone())];
+    out.extend(body.into_iter().map(|l| l.prefixed(&[pad(3)]).on_click(click.clone())));
+    if let Some((msg, c)) = err {
+        for l in wrap(&[s(&msg, c)], ctx.width.saturating_sub(5).max(1), Wrap::Word) {
+            out.push(SLine::new(l).prefixed(&[pad(3)]).on_click(click.clone()));
+        }
+    }
+    out
 }
 
 fn render_tool(ctx: &RCtx, msg: &Message, t: &ToolPart) -> Vec<SLine> {
