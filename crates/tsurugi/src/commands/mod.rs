@@ -158,9 +158,18 @@ fn on_start(reason: service::StartReason, previous: Option<&str>) {
                 out.push_str("  1/3");
             }
         }
-        out.push('\n');
+        // No trailing newline on the bar row: the animation thread rewrites that same
+        // line in place with `\r` (moving the cursor up per frame would walk it into
+        // whatever scrolled above the notice).
+        if i < 2 {
+            out.push('\n');
+        }
     }
     write_stderr(&out);
+    use std::io::IsTerminal;
+    if !std::io::stderr().is_terminal() {
+        return;
+    }
     use std::sync::atomic::Ordering;
     if LOADING.swap(true, Ordering::SeqCst) {
         return;
@@ -176,7 +185,7 @@ fn on_start(reason: service::StartReason, previous: Option<&str>) {
             let cyc = frame % 49;
             let filled = if cyc <= 24 { cyc } else { 48 - cyc };
             let step = (frame / 17) % 3 + 1;
-            write_stderr(&format!("\r\x1b[1A  ████  {}  {step}/3", loading_bar(filled)));
+            write_stderr(&format!("\r  ████  {}  {step}/3", loading_bar(filled)));
         }
     });
     if let Ok(mut slot) = LOADING_THREAD.lock() {
