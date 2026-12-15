@@ -61,11 +61,14 @@ pub const BUILTIN_V1: &[(&str, &str)] = builtin!(
 /// The V2 default theme (`assets/v2/opencode.json`; 2.3.2's `opencode2`).
 pub const OPENCODE_V2: &str = include_str!("../../../../assets/themes/v2/opencode.json");
 
+/// Tsurugi's own V2 theme (Ryoku-inspired rose marble; the fork's default, see [`DEFAULT_THEME`]).
+pub const TSURUGI_V2: &str = include_str!("../../../../assets/themes/v2/tsurugi.json");
+
 /// The previous default theme, offered as `opencode-classic` from 2.4.1.
 pub const OPENCODE_CLASSIC: &str = include_str!("../../../../assets/themes/v2/opencode-classic.json");
 pub const CLASSIC_THEME: &str = "opencode-classic";
 
-pub const DEFAULT_THEME: &str = "opencode";
+pub const DEFAULT_THEME: &str = "tsurugi";
 
 /// Terminal palette as reported by OSC 4/10/11 queries.
 #[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -345,6 +348,9 @@ impl ThemeManager {
     pub fn names(&self) -> Vec<String> {
         let mut names: Vec<String> = BUILTIN_V1.iter().map(|(n, _)| n.to_string()).collect();
         names.push(DEFAULT_THEME.into());
+        if DEFAULT_THEME != "opencode" {
+            names.push("opencode".into());
+        }
         names.push(CLASSIC_THEME.into());
         for k in self.custom.keys() {
             if !names.contains(k) {
@@ -376,8 +382,11 @@ impl ThemeManager {
         if let Some(v) = self.custom.get(name) {
             return Some(v.clone());
         }
-        if name == DEFAULT_THEME || name == "system" {
+        if name == "opencode" {
             return serde_json::from_str(OPENCODE_V2).ok();
+        }
+        if name == DEFAULT_THEME || name == "tsurugi" || name == "system" {
+            return serde_json::from_str(TSURUGI_V2).ok();
         }
         if name == CLASSIC_THEME {
             return serde_json::from_str(OPENCODE_CLASSIC).ok();
@@ -417,7 +426,7 @@ impl ThemeManager {
                 self.errors.push((name.clone(), e.to_string()));
                 self.active = DEFAULT_THEME.into();
                 self.requested = DEFAULT_THEME.into();
-                let doc: Value = serde_json::from_str(OPENCODE_V2).expect("default theme");
+                let doc: Value = serde_json::from_str(TSURUGI_V2).expect("default theme");
                 self.current = resolve::resolve_document(&doc, self.mode).expect("default theme resolves");
             }
         }
@@ -618,22 +627,27 @@ mod tests {
         let mut m = ThemeManager::new(Some("opencode"), Mode::Dark, None);
         let new_bg = opencode(Mode::Dark).background.base;
         let classic_bg = classic(Mode::Dark).background.base;
+        let tsurugi_bg = {
+            let d = m.document("tsurugi").unwrap();
+            crate::theme::resolve::resolve_document(&d, Mode::Dark).unwrap().background.base
+        };
         assert_eq!(m.current.background.base, new_bg);
         assert!(m.set("opencode-classic"));
         assert_eq!(m.current.background.base, classic_bg);
         assert_eq!(m.active, "opencode-classic");
         assert!(m.has("opencode2"));
         assert!(m.set("opencode2"));
-        assert_eq!(m.active, "opencode");
-        assert_eq!(m.current.background.base, new_bg);
+        // Fork: the legacy alias resolves to the fork default theme, "tsurugi".
+        assert_eq!(m.active, "tsurugi");
+        assert_eq!(m.current.background.base, tsurugi_bg);
         // The names do not depend on the new designs experiment.
         m.set_new_designs(false);
-        assert_eq!(m.current.background.base, new_bg);
+        assert_eq!(m.current.background.base, tsurugi_bg);
         assert!(m.has("opencode-classic"));
-        // A configured "opencode2" reads as "opencode".
+        // A configured "opencode2" reads as the default theme.
         let m = ThemeManager::new(Some("opencode2"), Mode::Dark, None);
-        assert_eq!(m.active, "opencode");
-        assert_eq!(m.current.background.base, new_bg);
+        assert_eq!(m.active, "tsurugi");
+        assert_eq!(m.current.background.base, tsurugi_bg);
         assert!(!m.names().contains(&"opencode2".to_string()));
         // Unless a custom theme takes the name.
         let mut m = ThemeManager::new(Some("opencode2"), Mode::Dark, None);
@@ -689,7 +703,7 @@ mod tests {
                 resolve::resolve_document(&doc, mode).unwrap_or_else(|e| panic!("{name} {mode:?}: {e}"));
             }
         }
-        assert_eq!(m.names().len(), 35);
+        assert_eq!(m.names().len(), 36); // 32 V1 + tsurugi (default) + opencode + classic + system
     }
 
     #[test]

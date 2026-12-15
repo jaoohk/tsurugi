@@ -1,103 +1,92 @@
-# ocd
+# Tsurugi 剣
 
-**ocd is [opencode](https://github.com/anomalyco/opencode) v2, the terminal AI coding agent, rewritten in Rust.**
-It has the same CLI, TUI, HTTP API, config files and data folders, and it starts faster and uses far less memory.
+**力と美のために — for the sake of power and beauty.**
 
-- **Drop-in:** it reads your `opencode.json`, `.opencode/`, `~/.config/opencode`, sessions, credentials, plugins
-  and `OPENCODE_*` variables. Only the program is renamed: the binary is `ocd` and the logo reads `opencode-d`.
-- **Up to date:** it tracks opencode **2.4.6** (tag `v2.4.6`, commit `9f37636`) and is compared against it side by
-  side ([how](docs/COMPATIBILITY.md#how-it-is-compared)).
-- **One self-contained binary:** TUI, server and web UI. It upgrades itself from its own releases with `ocd upgrade`.
+Tsurugi is a terminal coding agent: a Rust fork of [opencode](https://github.com/anomalyco/opencode) v2
+(via the [ocd](https://github.com/sphinxid/ocd) Rust port), rebranded and re-themed.
+One self-contained binary — TUI, background server and agent loop in the same executable,
+no Node/Bun runtime needed to run it. Runs on **Linux**, Windows and macOS.
 
-> [!WARNING]
-> ocd uses the **same data folder as opencode**: your real sessions and credentials, with the v2 database
-> migrations applied. To try it without touching them, use the [sandbox](docs/USAGE.md#try-it-safely).
+The visual identity is inspired by the [Ryoku](https://ryoku.dev/) desktop: rose-on-marble
+dark palette, kanji marks, numbered editorial labels (`01 //`). Tsurugi is an independent
+fork and is not affiliated with Ryoku or with the opencode project.
 
-## Install
+## Build
 
-```sh
-curl -fsSL https://raw.githubusercontent.com/sphinxid/ocd/main/scripts/install.sh | bash
+Requires Rust 1.88+ and a C compiler (gcc/clang on Linux/macOS, MSVC on Windows).
+
+```bash
+git clone <this-repo> tsurugi && cd tsurugi
+cargo build --release -p tsurugi
+./target/release/tsurugi --version   # tsurugi v… (opencode 2.4.6)
 ```
 
-No curl? Use `wget -qO- https://raw.githubusercontent.com/sphinxid/ocd/main/scripts/install.sh | bash`.
+Linux, one-liner from a checkout (builds from source, installs to `~/.local/bin`):
 
-The script installs the latest release for your system as `~/.local/bin/ocd` (no root needed), checks it against
-the release checksums and adds `~/.local/bin` to your `PATH` if it isn't there. Run it again to update; if ocd was
-already installed, it also restarts the background service.
-
-| Platform | Supported |
-|---|---|
-| Linux x86_64 and ARM64 | glibc 2.17 or newer: RHEL/CentOS 7+, Ubuntu 14.04+, Debian 8+ (not Alpine/musl) |
-| macOS | Apple silicon |
-| Windows x86_64 | Download the `.zip` from [Releases](https://github.com/sphinxid/ocd/releases) |
-
-Installer options, manual installs and upgrading: **[docs/INSTALL.md](docs/INSTALL.md)**.
-
-## Quick start
-
-```sh
-ocd auth login                            # sign in to a provider (or use /connect in the TUI)
-ocd                                       # open the TUI in the current project
-ocd run "explain this repo" -m provider/model
-ocd serve                                 # HTTP API and web UI in the foreground
-ocd upgrade                               # install the latest release
-ocd --help
+```bash
+./scripts/install.sh
 ```
 
-The TUI starts a background server that keeps running after you quit, like upstream's, so later runs connect
-instantly. Manage it with `ocd service status|stop|restart`, or run `ocd --standalone` to skip it. More in
-**[docs/USAGE.md](docs/USAGE.md)**.
+## Use
 
-## Speed and size
-
-Linux x86_64, the official opencode 2.4.6 release binary and the ocd v0.5.6 release binary, the same mock model and
-isolated folders; medians of 9 runs (5 server starts), measured 2026-12-13:
-
-| Measure | opencode 2.4.6 | ocd v0.5.6 |
-|---|---:|---:|
-| `run` with one tool call | 1.92 s | **0.68 s** |
-| Server ready after start | 289 ms | **63 ms** |
-| Idle server memory | 132 MB | **35 MB** |
-| Peak memory during `run` | 302 MB | **243 MB** |
-| Binary size (web UI included) | 273 MB | **117 MB** |
-
-## Compatibility at a glance
-
-| Status | Areas |
-|---|---|
-| ✅ **Same as upstream** | Sessions and history, the agent loop, permissions, built-in tools, Code Mode, agents/commands/skills, config and policies, all chat providers and sign-in methods (API keys, OAuth, ChatGPT, GitHub Copilot, Azure, AWS and Google cloud credentials, the Claude Agent provider), MCP servers, server plugins and AI SDK packages, the editor integration (ACP), the full TUI (Markdown math and Mermaid diagrams included) and `ocd mini`, web UI, HTTP API (207 endpoints, context usage included), `/goal`, session warming, background compaction, background service, push notifications for the mobile apps, git and worktrees, Mercurial, the desktop browser attachment, `--wizard`, v1 history import, and the opt-in features of 2.4.3, 2.4.5 and 2.4.6 (full Code Mode with resume after a restart, the Code Mode REPL, Code Mode agents, artifacts, home memory, MCP skills and others) |
-| 🟡 **Small differences** | Plugins run in a Bun helper that is downloaded on first use; a few error texts; code-block colours in `ocd mini`; Code Mode scripts resume after a restart by replay rather than from a snapshot, so a few more are reported interrupted |
-| ⛔ **Not yet** | TUI plugins, speech models, machines beyond HTTP and WebSocket (iroh, peer links), the TUI's inline images and video (`rich_media`), a few other experimental features |
-| ✨ **Different on purpose** | A working status line in the TUI, `ocd upgrade` from ocd's own releases, `ocd --version` shows ocd's own version |
-
-402 of 426 side-by-side scenarios produce identical output against opencode 2.4.6; the others differ by the renames,
-timing, event order, event numbering after a planned restart and the random push notification key. Details: **[docs/COMPATIBILITY.md](docs/COMPATIBILITY.md)**.
-
-CI runs the whole test suite on macOS, Windows and Linux ARM on every push to main; the side-by-side comparison with
-upstream runs on Linux x86_64.
-
-## Build from source
-
-```sh
-git clone https://github.com/sphinxid/ocd.git && cd ocd
-cargo build --release -p ocd          # needs Rust 1.88+ and a C compiler
-./target/release/ocd --version        # ocd v0.5.6+1a2b3c4 (opencode 2.4.6)
+```bash
+tsurugi                                # open the TUI in the current project
+tsurugi run "explain this repo" -m provider/model
+tsurugi auth login                     # sign in to a provider (or /connect in the TUI)
+tsurugi service status                 # shared background server status
+tsurugi --help
 ```
 
-Web UI, version stamping, tests and releases: **[docs/BUILDING.md](docs/BUILDING.md)**.
+## Theme
 
-## Documentation
+The built-in **`tsurugi`** theme is the default: deep plum-marble backgrounds
+(`#100610`–`#251621`), rose accent (`#ff6f9f`), peach functions, jade strings,
+violet keywords — Ryoku's Pink mood translated to the terminal. It has dark and
+light variants. The upstream `opencode` and `opencode-classic` themes are still
+selectable (`/themes` in the TUI, or `"theme"` in `~/.config/opencode/cli.json`).
 
-| Guide | What's in it |
-|---|---|
-| [Install and upgrade](docs/INSTALL.md) | Installer options, release files, manual install, `ocd upgrade` and update checks |
-| [Using ocd](docs/USAGE.md) | Commands, the background service, sandbox, environment variables, certificates, troubleshooting |
-| [Compatibility](docs/COMPATIBILITY.md) | What matches upstream, what differs and what's missing, and how it's compared |
-| [Building and contributing](docs/BUILDING.md) | Building, web UI, testing, releases, repository layout |
-| [Parity results](docs/PARITY.md) | The side-by-side comparison with upstream, scenario by scenario |
-| [Porting rules](docs/PORTING.md) and [state](docs/STATE.md) | How the port is done, and where it stands |
+- Dark background base: `#100610` · accent `#ff6f9f` · muted `#bb93a5`
+- Light background base: `#ffffff` · ink `#2b1620` · accent `#ec5b8c`
 
-## License
+## Data directories — read this
 
-MIT, see [LICENSE](LICENSE). ocd is a derivative of opencode, which is also MIT-licensed (copyright opencode), see
-[LICENSE-opencode](LICENSE-opencode).
+v0.1 is a **drop-in fork**: like `ocd`, Tsurugi reads and writes the same folders as
+opencode (`~/.local/share/opencode`, `~/.config/opencode/opencode.json`, `.opencode/`)
+and keeps the `OPENCODE_*` environment variables, so your sessions, config and
+provider logins carry over. It also applies the same v2 database migrations.
+
+To try Tsurugi without touching your real opencode data, use the sandbox:
+
+```bash
+cargo build --release -p tsurugi
+./scripts/tsurugi-sandbox                 # isolated data/config/state/cache
+./scripts/tsurugi-sandbox auth login
+```
+
+Giving Tsurugi its own data directory is planned for a later release.
+
+## Fork notes
+
+- Binary and CLI identity renamed: `ocd`/`opencode-d` → **`tsurugi`** (剣), including
+  `--version` output, help texts, shell completions and the TUI wordmark.
+  Internal crates keep their `oc-*` names; wire compatibility (config files,
+  `OPENCODE_*`, HTTP API, service registration) is intentionally unchanged.
+- Self-upgrade is **disabled** in v0.1: there is no published release repository yet,
+  so `tsurugi upgrade` and the update notice never phone home. Rebuild from source.
+  When the fork is published, point `API`/`RELEASES` in
+  `crates/tsurugi/src/release.rs` at the real repository and the updater works again.
+- Release workflows from upstream `ocd` were replaced by
+  [`.github/workflows/build.yml`](.github/workflows/build.yml)
+  (Linux x64/ARM64, Windows x64, macOS ARM64; `--version` smoke test; tag artifacts).
+- The web UI archive is not embedded in fork builds yet (`serve` answers 404 without
+  one, exactly like an upstream `--skip-web-ui` build). The terminal TUI is unaffected.
+
+## Lineage and licenses
+
+- [opencode](https://github.com/anomalyco/opencode) — MIT (see `LICENSE-opencode`)
+- [ocd](https://github.com/sphinxid/ocd) — MIT (see `LICENSE`)
+
+Porting notes, compatibility tables and parity results inherited from `ocd` live in
+[`docs/`](docs/). Theme file: [`assets/themes/v2/tsurugi.json`](assets/themes/v2/tsurugi.json).
+
+© Tsurugi contributors. 力と美のために

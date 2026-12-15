@@ -189,7 +189,8 @@ fn builtins_match_upstream_with_new_designs() {
     let mut failures = Vec::new();
     let mut checked = 0;
     let entries = fixture["builtins"].as_object().unwrap();
-    let names: Vec<String> = m.names().into_iter().filter(|n| n != "system").collect();
+    // The fork adds its own "tsurugi" default theme, which upstream's fixture does not list.
+    let names: Vec<String> = m.names().into_iter().filter(|n| n != "system" && n != "tsurugi").collect();
     let listed: std::collections::BTreeSet<&str> = entries.keys().map(|k| k.split('/').next().unwrap()).collect();
     assert_eq!(names.iter().map(|n| n.as_str()).collect::<std::collections::BTreeSet<_>>(), listed);
     for (key, expected) in entries {

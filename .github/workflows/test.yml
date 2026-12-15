@@ -42,7 +42,7 @@ jobs:
       - name: Configure git for tests
         shell: bash
         run: |
-          git config --global user.name "ocd tests"
+          git config --global user.name "tsurugi tests"
           git config --global user.email "tests@localhost"
           git config --global init.defaultBranch main
       - name: Build tests

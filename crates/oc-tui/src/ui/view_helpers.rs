@@ -5,16 +5,17 @@ use super::text::{SLine, Seg};
 use crate::theme::{Theme, tint};
 use ratatui::style::{Modifier, Style};
 
-pub const LOGO_LEFT: [&str; 4] = ["                   ", "█▀▀█ █▀▀█ █▀▀█ █▀▀▄", "█__█ █__█ █^^^ █__█", "▀▀▀▀ █▀▀▀ ▀▀▀▀ ▀~~▀"];
-/// "code-d": upstream's "code" plus a hyphen (styled like the `e` crossbar) and the font's `d` (ocd branding).
+/// "TSUR" half of the tsurugi wordmark (same 4-wide block font as upstream's logo).
+pub const LOGO_LEFT: [&str; 4] = ["                   ", "████ █▀▀▀ █__█ █▀▀█", "▀██▀ ▀███ █__█ ████", "▀██▀ ▀▀▀█ ▀▀▀▀ █▀██"];
+/// "UGI" half.
 pub const LOGO_RIGHT: [&str; 4] = [
-    "             ▄             ▄",
-    "█▀▀▀ █▀▀█ █▀▀█ █▀▀█     █▀▀█",
-    "█___ █__█ █__█ █^^^ ^^^ █__█",
-    "▀▀▀▀ ▀▀▀▀ ▀▀▀▀ ▀▀▀▀     ▀▀▀▀",
+    "              ",
+    "█▀▀▀ █__█ █▀▀█",
+    "█__▀ █__█ ▀██▀",
+    "█▄▄█ ▀▀▀▀ █▀▀█",
 ];
-pub const GO_LEFT: [&str; 4] = ["    ", "█▀▀▀", "█_^█", "▀▀▀▀"];
-pub const GO_RIGHT: [&str; 4] = ["    ", "█▀▀█", "█__█", "▀▀▀▀"];
+pub const GO_LEFT: [&str; 4] = ["", "", "剣", ""];
+pub const GO_RIGHT: [&str; 4] = ["", "", "剣", ""];
 
 pub fn logo_line(text: &str, t: &Theme, fg: crate::theme::Rgba, bold: bool) -> Vec<Seg> {
     let shadow = tint(t.background.base, fg, 0.25);
@@ -38,7 +39,7 @@ pub fn logo(t: &Theme, w: u16, h: u16) -> Vec<SLine> {
     if h < 12 {
         return vec![];
     }
-    if w < 31 {
+    if w < 19 {
         return GO_RIGHT[1..].iter().map(|l| SLine::new(logo_line(l, t, t.text.base, true))).collect();
     }
     if w < 53 {
@@ -76,7 +77,7 @@ pub fn session_epilogue(title: &str, session_id: &str) -> String {
     epilogue(Some((title, session_id)), None)
 }
 
-/// `epilogue({session, updatedVersion})`: the wordmark, "Run ocd to use <version>" after an install, then the
+/// `epilogue({session, updatedVersion})`: the wordmark, "Run tsurugi to use <version>" after an install, then the
 /// session and how to continue it.
 pub fn epilogue(session: Option<(&str, &str)>, updated_version: Option<&str>) -> String {
     let reset = "\x1b[0m";
@@ -90,12 +91,12 @@ pub fn epilogue(session: Option<(&str, &str)>, updated_version: Option<&str>) ->
     }
     lines.push(String::new());
     if let Some(v) = updated_version {
-        lines.push(format!("  {dim}Run {reset}{bold}ocd{reset}{dim} to use {reset}{bold}{v}{reset}"));
+        lines.push(format!("  {dim}Run {reset}{bold}tsurugi{reset}{dim} to use {reset}{bold}{v}{reset}"));
         lines.push(String::new());
     }
     if let Some((title, session_id)) = session {
         lines.push(format!("  {dim}{:<10}{reset}{bold}{title}{reset}", "Session"));
-        lines.push(format!("  {dim}{:<10}{reset}{bold}ocd -s {session_id}{reset}", "Continue"));
+        lines.push(format!("  {dim}{:<10}{reset}{bold}tsurugi -s {session_id}{reset}", "Continue"));
         lines.push(String::new());
     }
     lines.join("\n")
@@ -107,7 +108,7 @@ mod tests {
     fn epilogue_format() {
         let e = super::session_epilogue("Fix bug", "ses_1");
         assert!(e.contains("\x1b[90mSession   \x1b[0m\x1b[1mFix bug\x1b[0m"));
-        assert!(e.contains("Continue  \x1b[0m\x1b[1mocd -s ses_1"));
+        assert!(e.contains("Continue  \x1b[0m\x1b[1mtsurugi -s ses_1"));
         assert_eq!(e.lines().count(), 7);
     }
 }

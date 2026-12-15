@@ -94,27 +94,27 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    /// `theme.test.tsx` "removing theme or theme.name from config reverts to opencode" (2.4.3): the pinned mode
-    /// stays; an empty name counts as removed.
+    /// `theme.test.tsx` "removing theme or theme.name from config reverts to opencode" (2.4.3), here to the
+    /// fork default "tsurugi": the pinned mode stays; an empty name counts as removed.
     #[test]
-    fn removing_the_theme_name_reverts_to_opencode() {
+    fn removing_the_theme_name_reverts_to_default() {
         let mut a = app();
         a.apply_config(Config::from_value(json!({ "theme": { "name": "gruvbox", "mode": "light" } })));
-        let opencode_light = a.themes.document("opencode").map(|d| crate::theme::resolve::resolve_document(&d, Mode::Light).unwrap()).unwrap();
+        let default_light = a.themes.document("tsurugi").map(|d| crate::theme::resolve::resolve_document(&d, Mode::Light).unwrap()).unwrap();
         assert_eq!(a.themes.active, "gruvbox");
         assert_eq!(a.themes.mode, Mode::Light);
-        assert!(!a.theme().background.base.same_value(&opencode_light.background.base));
+        assert!(!a.theme().background.base.same_value(&default_light.background.base));
         a.apply_config(Config::from_value(json!({ "theme": { "mode": "light" } })));
-        assert_eq!(a.themes.active, "opencode");
+        assert_eq!(a.themes.active, "tsurugi");
         assert_eq!(a.themes.mode, Mode::Light);
-        assert!(a.theme().background.base.same_value(&opencode_light.background.base));
+        assert!(a.theme().background.base.same_value(&default_light.background.base));
         a.apply_config(Config::from_value(json!({ "theme": { "name": "gruvbox", "mode": "light" } })));
         assert_eq!(a.themes.active, "gruvbox");
         a.apply_config(Config::from_value(json!({})));
-        assert_eq!(a.themes.active, "opencode");
-        assert!(a.theme().background.base.same_value(&opencode_light.background.base));
+        assert_eq!(a.themes.active, "tsurugi");
+        assert!(a.theme().background.base.same_value(&default_light.background.base));
         a.apply_config(Config::from_value(json!({ "theme": { "name": "gruvbox" } })));
         a.apply_config(Config::from_value(json!({ "theme": { "name": "" } })));
-        assert_eq!(a.themes.active, "opencode");
+        assert_eq!(a.themes.active, "tsurugi");
     }
 }

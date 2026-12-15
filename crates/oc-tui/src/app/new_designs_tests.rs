@@ -176,10 +176,10 @@ fn settings_theme_opens_the_list_and_returns() {
     key(&mut a, "return");
     assert_eq!(a.dialogs.last().map(|d| d.purpose.as_str()), Some("theme"));
     key(&mut a, "down");
-    assert_ne!(a.themes.active, "opencode");
+    assert_ne!(a.themes.active, "tsurugi");
     key(&mut a, "escape");
     assert_eq!(a.dialogs.last().map(|d| d.purpose.as_str()), Some("settings"));
-    assert_eq!(a.themes.active, "opencode");
+    assert_eq!(a.themes.active, "tsurugi");
     assert_eq!(a.dialogs.last_mut().and_then(|d| d.sel()).and_then(|s| s.selected_value()).as_deref(), Some("theme.name"));
     key(&mut a, "return");
     key(&mut a, "down");
