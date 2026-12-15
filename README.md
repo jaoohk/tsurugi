@@ -1,104 +1,114 @@
-# Tsurugi 剣
+<p align="center">
+  <img src="assets/readme/hero.svg" alt="Tsurugi — katana sobre mármore rosa" width="100%">
+</p>
 
-**力と美のために — for the sake of power and beauty.**
+<p align="center">
+  <img src="assets/readme/mark.svg" alt="Marca Tsurugi" width="96">
+</p>
 
-Tsurugi is a terminal coding agent: a Rust fork of [opencode](https://github.com/anomalyco/opencode) v2
-(via the [ocd](https://github.com/sphinxid/ocd) Rust port), rebranded and re-themed.
-One self-contained binary — TUI, background server and agent loop in the same executable,
-no Node/Bun runtime needed to run it. Runs on **Linux**, Windows and macOS.
+<h1 align="center">Tsurugi 剣</h1>
 
-The visual identity is inspired by the [Ryoku](https://ryoku.dev/) desktop: rose-on-marble
-dark palette, kanji marks, numbered editorial labels (`01 //`). Tsurugi is an independent
-fork and is not affiliated with Ryoku or with the opencode project.
+<p align="center"><b>力と美のために — for the sake of power and beauty.</b></p>
 
-## Build
+<p align="center">
+  <a href="https://github.com/jaoohk/tsurugi/actions/workflows/build.yml"><img src="https://github.com/jaoohk/tsurugi/actions/workflows/build.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/jaoohk/tsurugi/releases"><img src="https://img.shields.io/github/v/release/jaoohk/tsurugi?sort=semver&amp;label=release&amp;color=ff6f9f" alt="Release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/jaoohk/tsurugi?color=ff6f9f" alt="License: MIT"></a>
+  <img src="https://img.shields.io/badge/platform-Linux%20%C2%B7%20Windows%20%C2%B7%20macOS-251621" alt="Linux · Windows · macOS">
+  <img src="https://img.shields.io/badge/100%25%20Rust-100610" alt="100% Rust">
+</p>
 
-Requires Rust 1.88+ and a C compiler (gcc/clang on Linux/macOS, MSVC on Windows).
+Agente de codificação **no terminal**: um fork Rust do [opencode](https://github.com/anomalyco/opencode) v2
+(via o port [ocd](https://github.com/sphinxid/ocd)), com identidade própria e tema inspirado no desktop
+[Ryoku](https://ryoku.dev/). Um binário único e autocontido — TUI, servidor em background e o loop do agente
+no mesmo executável, sem runtime Node/Bun pra rodar. A arte deste README é autoral (SVG), sem screenshots.
+
+## 01 // O que é
+
+- **Terminal-first:** abre a TUI com um comando, igual ao opencode — `tsurugi` e pronto.
+- **Um binário só:** CLI + TUI + HTTP server + web endpoints internos, ~117 MB na release (contra ~273 MB do binário TS).
+- **Drop-in:** lê seu `opencode.json`, `.opencode/`, `~/.config/opencode`, sessões, credenciais e variáveis `OPENCODE_*`.
+- **Rápido e leve:** startup ~4× menor e memória idle ~1/4 do upstream (números do port ocd em `docs/`).
+- **Ecossistema intacto:** agents, commands, skills, MCP, plugins, LSP, providers (API key e OAuth).
+
+## 02 // Instalar
+
+### Linux / macOS — uma linha, do fonte
 
 ```bash
-git clone <this-repo> tsurugi && cd tsurugi
-cargo build --release -p tsurugi
-./target/release/tsurugi --version   # tsurugi v… (opencode 2.4.6)
+git clone https://github.com/jaoohk/tsurugi.git && cd tsurugi
+./scripts/install.sh        # compila release e instala em ~/.local/bin/tsurugi
 ```
 
-Linux, one-liner from a checkout (builds from source, installs to `~/.local/bin`):
+Ou baixa o artefato pronto na [página de releases](https://github.com/jaoohk/tsurugi/releases)
+(`tsurugi-<tag>-linux-x64.tar.gz`, linux-arm64, macos-arm64), extrai e copia o `tsurugi`
+pra uma pasta do seu PATH.
 
-```bash
-./scripts/install.sh
-```
+### Windows — um comando só
 
-### Windows — one command
-
-Installs every prerequisite (Git, Rustup, MSVC C++ build tools), clones or reuses
-the repo, builds release, installs `tsurugi.exe` to `~\.local\bin` and adds it to
-your user PATH. Afterwards: open a **new** terminal and type `tsurugi`.
+Instala tudo que falta (Git, Rustup, Build Tools C++), clona, compila, instala em
+`~\.local\bin`, põe no PATH do usuário e roda o smoke test. Depois é só abrir um terminal novo e digitar `tsurugi`:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\install-windows.ps1
-# bare machine, no clone yet:
-powershell -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/tsurugi-code/tsurugi/main/scripts/install-windows.ps1 | iex"
+powershell -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/jaoohk/tsurugi/main/scripts/install-windows.ps1 | iex"
 ```
 
-## Use
+Já dentro do repo clonado: `powershell -ExecutionPolicy Bypass -File .\scripts\install-windows.ps1`.
+
+Pré-requisitos manuais (só o build do fonte): Rust 1.88+ e um compilador C
+(gcc/clang no Linux/macOS; workload *Desktop development with C++* no Windows).
+
+## 03 // Usar
 
 ```bash
-tsurugi                                # open the TUI in the current project
+tsurugi                                # TUI no projeto atual
 tsurugi run "explain this repo" -m provider/model
-tsurugi auth login                     # sign in to a provider (or /connect in the TUI)
-tsurugi service status                 # shared background server status
-tsurugi --help
+tsurugi auth login                     # login no provider (ou /connect dentro da TUI)
+tsurugi service status                 # servidor de background compartilhado
+tsurugi --version                      # tsurugi v… (opencode 2.4.6)
 ```
 
-## Theme
+Primeiro login dentro da TUI: `/connect` → provider → API key/OAuth. Depois `/models` pra escolher o modelo.
 
-The built-in **`tsurugi`** theme is the default: deep plum-marble backgrounds
-(`#100610`–`#251621`), rose accent (`#ff6f9f`), peach functions, jade strings,
-violet keywords — Ryoku's Pink mood translated to the terminal. It has dark and
-light variants. The upstream `opencode` and `opencode-classic` themes are still
-selectable (`/themes` in the TUI, or `"theme"` in `~/.config/opencode/cli.json`).
+## 04 // Tema Ryoku
 
-- Dark background base: `#100610` · accent `#ff6f9f` · muted `#bb93a5`
-- Light background base: `#ffffff` · ink `#2b1620` · accent `#ec5b8c`
+<p align="center"><img src="assets/readme/palette.svg" alt="Paleta Ryoku do Tsurugi" width="100%"></p>
 
-## Data directories — read this
+O tema padrão é o **`tsurugi`**: mármore escuro com veios rosa sobre ameixa profunda (`#100610`),
+acentos rose (`#ff6f9f`), keywords violeta (`#d28cff`), strings jade e funções pêssego —
+o clima *Pink* do Ryoku traduzido pro terminal, com variantes dark **e** light.
+Os temas upstream `opencode` e `opencode-classic` continuam selecionáveis (`/themes` na TUI
+ou `"theme"` em `~/.config/opencode/cli.json`). Arquivo-fonte: `assets/themes/v2/tsurugi.json`.
+O wordmark do terminal é `TSURUGI` em bloco, com `剣` em larguras pequenas.
 
-v0.1 is a **drop-in fork**: like `ocd`, Tsurugi reads and writes the same folders as
-opencode (`~/.local/share/opencode`, `~/.config/opencode/opencode.json`, `.opencode/`)
-and keeps the `OPENCODE_*` environment variables, so your sessions, config and
-provider logins carry over. It also applies the same v2 database migrations.
+## 05 // Dados — leia antes de rodar
 
-To try Tsurugi without touching your real opencode data, use the sandbox:
+A v0.1 é **drop-in**: usa as mesmas pastas do opencode (`~/.local/share/opencode`,
+`~/.config/opencode/`) e aplica as mesmas migrações v2. Pra testar sem encostar nos seus
+dados reais, rode isolado:
 
 ```bash
-cargo build --release -p tsurugi
-./scripts/tsurugi-sandbox                 # isolated data/config/state/cache
 ./scripts/tsurugi-sandbox auth login
+./scripts/tsurugi-sandbox
 ```
 
-Giving Tsurugi its own data directory is planned for a later release.
+No Windows, o equivalente é apontar `XDG_DATA_HOME`, `XDG_CONFIG_HOME`, `XDG_STATE_HOME` e
+`XDG_CACHE_HOME` pra uma pasta temporária antes de chamar `tsurugi` (vale só naquele terminal).
 
-## Fork notes
+## 06 // Notas do fork
 
-- Binary and CLI identity renamed: `ocd`/`opencode-d` → **`tsurugi`** (剣), including
-  `--version` output, help texts, shell completions and the TUI wordmark.
-  Internal crates keep their `oc-*` names; wire compatibility (config files,
-  `OPENCODE_*`, HTTP API, service registration) is intentionally unchanged.
-- Self-upgrade is **disabled** in v0.1: there is no published release repository yet,
-  so `tsurugi upgrade` and the update notice never phone home. Rebuild from source.
-  When the fork is published, point `API`/`RELEASES` in
-  `crates/tsurugi/src/release.rs` at the real repository and the updater works again.
-- Release workflows from upstream `ocd` were replaced by
-  [`.github/workflows/build.yml`](.github/workflows/build.yml)
-  (Linux x64/ARM64, Windows x64, macOS ARM64; `--version` smoke test; tag artifacts).
-- The web UI archive is not embedded in fork builds yet (`serve` answers 404 without
-  one, exactly like an upstream `--skip-web-ui` build). The terminal TUI is unaffected.
+- Binário e identidade renomeados: `ocd`/`opencode-d` → **`tsurugi`**. Crates internas mantêm
+  os nomes `oc-*`; compatibilidade de fio (config, `OPENCODE_*`, API HTTP, registro do service) intacta.
+- `tsurugi upgrade` instala das releases deste repo (arquivos `tsurugi-<tag>-<plataforma>.*` + `SHA256SUMS`),
+  com o mesmo fluxo de verificação de checksum do upstream ocd. Tags `v*` disparam o CI que publica tudo.
+- A web UI não é embutida nos builds do fork ainda (`serve` responde 404 sem o archive, igual a um build
+  upstream com `--skip-web-ui`). A TUI de terminal, que é o foco, não muda.
+- O workspace de paridade herdado do ocd (docs/, scripts de comparação) continua em `docs/` como referência histórica.
 
-## Lineage and licenses
+## Créditos e licença
 
-- [opencode](https://github.com/anomalyco/opencode) — MIT (see `LICENSE-opencode`)
-- [ocd](https://github.com/sphinxid/ocd) — MIT (see `LICENSE`)
+Fork de **[opencode](https://github.com/anomalyco/opencode)** (MIT, `LICENSE-opencode`) via
+**[ocd](https://github.com/sphinxid/ocd)** (MIT, `LICENSE`). Arte do README autoral, inspirada no
+[Ryoku](https://ryoku.dev/) — projeto independente, sem afiliação.
 
-Porting notes, compatibility tables and parity results inherited from `ocd` live in
-[`docs/`](docs/). Theme file: [`assets/themes/v2/tsurugi.json`](assets/themes/v2/tsurugi.json).
-
-© Tsurugi contributors. 力と美のために
+<p align="center"><b>力と美のために</b><br>for the sake of power and beauty</p>

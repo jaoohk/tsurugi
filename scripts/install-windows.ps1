@@ -11,14 +11,13 @@
 
 .EXAMPLE
   # From a bare machine (no clone yet):
-  powershell -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/tsurugi-code/tsurugi/main/scripts/install-windows.ps1 | iex"
+  powershell -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/jaoohk/tsurugi/main/scripts/install-windows.ps1 | iex"
 
 .NOTES
-  TODO(fork): replace the tsurugi-code placeholder owner with the real one when
-  this fork is published (same TODO as API/RELEASES in crates/tsurugi/src/release.rs).
+  Repository: https://github.com/jaoohk/tsurugi (pass -RepoUrl to use a fork).
 #>
 param(
-    [string]$RepoUrl = "https://github.com/tsurugi-code/tsurugi.git",
+    [string]$RepoUrl = "https://github.com/jaoohk/tsurugi.git",
     [string]$Dir = "$HOME\tsurugi"
 )
 

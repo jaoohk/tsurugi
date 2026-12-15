@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 800" role="img" aria-label="Tsurugi hero artwork: katana over rose marble">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#180b16"/>
+      <stop offset=".55" stop-color="#100610"/>
+      <stop offset="1" stop-color="#241020"/>
+    </linearGradient>
+    <linearGradient id="steel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a3140"/>
+      <stop offset=".45" stop-color="#9aa2b5"/>
+      <stop offset=".62" stop-color="#f6edf2"/>
+      <stop offset=".8" stop-color="#7c8699"/>
+      <stop offset="1" stop-color="#2b2430"/>
+    </linearGradient>
+    <linearGradient id="roseedge" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ff6f9f" stop-opacity="0"/>
+      <stop offset=".5" stop-color="#ff9ec0"/>
+      <stop offset="1" stop-color="#ff6f9f" stop-opacity=".2"/>
+    </linearGradient>
+    <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000" stop-opacity=".55"/>
+    </linearGradient>
+    <filter id="marble" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.0035 0.009" numOctaves="5" seed="11" result="n"/>
+      <feColorMatrix in="n" type="matrix" values="0 0 0 0 0.98  0 0 0 0 0.55  0 0 0 0 0.72  0.9 0.9 0.9 0 -1.65"/>
+      <feGaussianBlur stdDeviation="0.6"/>
+    </filter>
+    <filter id="marble2" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.008 0.003" numOctaves="4" seed="4" result="n"/>
+      <feColorMatrix in="n" type="matrix" values="0 0 0 0 0.92  0 0 0 0 0.78  0 0 0 0 0.55  0.8 0.8 0.8 0 -1.8"/>
+      <feGaussianBlur stdDeviation="0.5"/>
+    </filter>
+    <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse">
+      <circle cx="3" cy="3" r="2.1" fill="#ff9ec0"/>
+    </pattern>
+    <pattern id="dotsBig" width="30" height="30" patternUnits="userSpaceOnUse">
+      <circle cx="5" cy="5" r="3.4" fill="#ecd9e0"/>
+    </pattern>
+    <mask id="dotfade">
+      <rect width="1600" height="800" fill="url(#fade)"/>
+    </mask>
+    <radialGradient id="glow" cx=".62" cy=".42" r=".55">
+      <stop offset="0" stop-color="#ff6f9f" stop-opacity=".20"/>
+      <stop offset="1" stop-color="#ff6f9f" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="1600" height="800" fill="url(#bg)"/>
+  <rect width="1600" height="800" filter="url(#marble)" opacity=".34"/>
+  <rect width="1600" height="800" filter="url(#marble2)" opacity=".20"/>
+  <rect width="1600" height="800" fill="url(#glow)"/>
+
+  <!-- giant outlined kanji, right -->
+  <text x="1175" y="660" font-family="serif" font-size="560" fill="none" stroke="#ff6f9f" stroke-opacity=".20" stroke-width="2">剣</text>
+  <text x="90" y="150" font-family="monospace" font-size="26" letter-spacing="8" fill="#bb93a5">01 // TSURUGI</text>
+  <text x="90" y="192" font-family="monospace" font-size="15" letter-spacing="4" fill="#6f5563">力と美のために — FOR POWER AND BEAUTY</text>
+
+  <!-- katana -->
+  <g transform="rotate(-7 800 450)">
+    <!-- blade -->
+    <path d="M150,470 L1180,430 L1235,462 L300,505 Q180,500 150,470 Z" fill="url(#steel)"/>
+    <path d="M300,505 L1235,462" stroke="url(#roseedge)" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path d="M210,482 L1150,445" stroke="#ffffff" stroke-opacity=".35" stroke-width="2" fill="none"/>
+    <!-- guard -->
+    <ellipse cx="1252" cy="452" rx="17" ry="58" fill="#571d33" stroke="#ff9ec0" stroke-width="2"/>
+    <!-- handle -->
+    <rect x="1268" y="438" width="205" height="30" rx="8" fill="#2b1620" stroke="#6b4356" stroke-width="1.5"/>
+    <path d="M1285,440 L1310,466 M1325,440 L1350,466 M1365,440 L1390,466 M1405,440 L1430,466 M1310,440 L1285,466 M1350,440 L1325,466 M1390,440 L1365,466 M1430,440 L1405,466" stroke="#ff9ec0" stroke-opacity=".55" stroke-width="2.5"/>
+    <circle cx="1480" cy="453" r="9" fill="#ff6f9f"/>
+  </g>
+
+  <!-- sakura petals -->
+  <g fill="#ff9ec0">
+    <ellipse cx="420" cy="330" rx="17" ry="9" opacity=".55" transform="rotate(-24 420 330)"/>
+    <ellipse cx="640" cy="270" rx="13" ry="7" opacity=".4" transform="rotate(18 640 270)"/>
+    <ellipse cx="880" cy="600" rx="15" ry="8" opacity=".5" transform="rotate(-12 880 600)"/>
+    <ellipse cx="1080" cy="250" rx="11" ry="6" opacity=".35" transform="rotate(30 1080 250)"/>
+    <ellipse cx="300" cy="610" rx="12" ry="6.5" opacity=".45" transform="rotate(8 300 610)"/>
+  </g>
+
+  <!-- halftone corner -->
+  <rect x="1180" y="560" width="420" height="240" fill="url(#dots)" opacity=".28" mask="url(#dotfade)"/>
+  <rect x="0" y="640" width="360" height="160" fill="url(#dotsBig)" opacity=".14" mask="url(#dotfade)"/>
+
+  <rect width="1600" height="800" fill="none" stroke="#6b4356" stroke-opacity=".5"/>
+</svg>

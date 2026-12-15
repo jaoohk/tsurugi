@@ -26,12 +26,10 @@ use oc_util::Global;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-/// The GitHub API base of tsurugi's repository. TODO(fork): replace `tsurugi-code` with the real
-/// owner when this fork is published; until then the updater stays disabled (see the guards in
-/// `inspect`/`check`/`apply`, which only run when a test override points `source.api` elsewhere).
-pub const API: &str = "https://api.github.com/repos/tsurugi-code/tsurugi";
+/// The GitHub API base of tsurugi's repository.
+pub const API: &str = "https://api.github.com/repos/jaoohk/tsurugi";
 /// The releases page, for manual downloads.
-pub const RELEASES: &str = "https://github.com/tsurugi-code/tsurugi/releases";
+pub const RELEASES: &str = "https://github.com/jaoohk/tsurugi/releases";
 /// Test only: a GitHub API base (`…/repos/<owner>/<repo>`) to use instead of [`API`]. The GitHub token is never
 /// sent to it.
 pub const API_OVERRIDE: &str = "TSURUGI_TEST_RELEASES_API";
@@ -822,12 +820,6 @@ pub struct Notice {
 
 /// `inspect()`: is a newer release out, and what does the policy say to do with it?
 pub async fn inspect(global: &Global, source: &Source) -> Option<Notice> {
-    if source.api == API {
-        // Fork: no release repository published yet, so the real API is never consulted
-        // (test overrides replace `source.api` and keep the full flow).
-        tracing::info!(reason = "no-release-repository", "update check skipped");
-        return None;
-    }
     if source.disabled {
         tracing::info!(reason = "disabled", "update check skipped");
         return None;
@@ -880,11 +872,6 @@ pub const LOCAL_BUILD: &str = "This tsurugi is a local build, not a release. Run
 
 /// `updater.check()` (the TUI's `/update`): looks the latest release up now.
 pub async fn check(source: &Source) -> Result<Option<Outcome>, UpgradeError> {
-    if source.api == API {
-        return Ok(Some(Outcome::Unavailable(
-            "tsurugi has no release repository configured yet. Build from source: cargo build --release -p tsurugi".into(),
-        )));
-    }
     let Installed::Release { version: current, .. } = &source.installed else {
         return Ok(Some(Outcome::Unavailable(LOCAL_BUILD.into())));
     };
@@ -898,13 +885,6 @@ pub async fn check(source: &Source) -> Result<Option<Outcome>, UpgradeError> {
 /// `updater.apply(version)`: installs `version` over this executable. The background service is left alone (it
 /// may be running this client's session); it uses the new version once restarted.
 pub async fn apply(global: &Global, source: &Source, version: &str) -> Result<(), UpgradeError> {
-    if source.api == API {
-        return Err(UpgradeError::new(
-            "tsurugi upgrade is not configured yet",
-            "This build has no release repository. Build from source: cargo build --release -p tsurugi",
-            "See README.md",
-        ));
-    }
     let platform = PLATFORM.ok_or_else(unsupported_platform)?;
     let exe = source.executable()?;
     let release = fetch(source, Some(version), Duration::from_secs(10)).await?;
