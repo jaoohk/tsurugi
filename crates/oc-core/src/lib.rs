@@ -100,3 +100,5 @@ pub mod wildcard;
 pub mod v1_import;
 pub mod video;
 pub mod yields;
+
+pub mod compress;
