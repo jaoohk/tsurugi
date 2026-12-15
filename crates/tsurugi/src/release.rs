@@ -30,6 +30,11 @@ use serde_json::Value;
 pub const API: &str = "https://api.github.com/repos/jaoohk/tsurugi";
 /// The releases page, for manual downloads.
 pub const RELEASES: &str = "https://github.com/jaoohk/tsurugi/releases";
+
+/// `owner/repo` of [`API`], for error messages.
+fn repo_slug() -> &'static str {
+    API.strip_prefix("https://api.github.com/repos/").unwrap_or(API)
+}
 /// Test only: a GitHub API base (`…/repos/<owner>/<repo>`) to use instead of [`API`]. The GitHub token is never
 /// sent to it.
 pub const API_OVERRIDE: &str = "TSURUGI_TEST_RELEASES_API";
@@ -384,14 +389,14 @@ pub async fn fetch(source: &Source, target: Option<&str>, timeout: Duration) -> 
         if status.as_u16() == 404 {
             return Err(match target {
                 None => UpgradeError::new(
-                    "No tsurugi release found",
-                    "sphinxid/tsurugi has no published release yet.",
-                    format!("Check {RELEASES}, or build tsurugi from source."),
+                    "Nenhuma release do tsurugi encontrada",
+                    format!("{} ainda não tem release publicada.", repo_slug()),
+                    format!("Veja {RELEASES} ou compile o tsurugi do fonte."),
                 ),
                 Some(t) => UpgradeError::new(
-                    format!("tsurugi {} was not found", tag_of(t)),
-                    format!("There is no release tagged {} in sphinxid/tsurugi.", tag_of(t)),
-                    format!("Check the versions at {RELEASES}, then run tsurugi upgrade again."),
+                    format!("tsurugi {} não encontrada", tag_of(t)),
+                    format!("Não há release com a tag {} em {}.", tag_of(t), repo_slug()),
+                    format!("Veja as versões em {RELEASES} e rode tsurugi upgrade de novo."),
                 ),
             });
         }
@@ -529,7 +534,7 @@ pub async fn download(release: &Release, platform: &str) -> Result<Vec<u8>, Upgr
             return Err(UpgradeError::new(
                 format!("Checksum mismatch for {name}"),
                 format!("Expected sha256 {want}, but the download has {actual}. Nothing was installed."),
-                "Run tsurugi upgrade again. If it keeps failing, report it at https://github.com/sphinxid/tsurugi/issues.",
+                format!("Rode tsurugi upgrade de novo. Se continuar falhando, reporte em https://github.com/{}/issues.", repo_slug()),
             ));
         }
     }

@@ -211,7 +211,7 @@ async fn unknown_versions_and_tags() {
     let c = Case::new().await;
     let o = c.run("0.1.0+abc1234", &["upgrade"]);
     assert_eq!(o.status.code(), Some(1), "{}", out(&o));
-    assert!(common::text(&o.stdout).contains("■  No tsurugi release found\n"), "{}", out(&o));
+    assert!(common::text(&o.stdout).contains("■  Nenhuma release do tsurugi encontrada\n"), "{}", out(&o));
     let o = c.run("0.1.0+abc1234", &["upgrade", "9.9.9"]);
     assert_eq!(o.status.code(), Some(1), "{}", out(&o));
     let text = common::text(&o.stdout);

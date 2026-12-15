@@ -169,8 +169,8 @@ async fn fetch_latest_and_tags() {
     assert!(gh.headers(&gh.latest_path()).contains(&("authorization".into(), "Bearer t0ken".into())));
 
     let missing = fetch(&src, Some("9.9.9"), Duration::from_secs(5)).await.unwrap_err();
-    assert_eq!(missing.title, "tsurugi v9.9.9 was not found");
-    assert_eq!(missing.detail, "There is no release tagged v9.9.9 in sphinxid/tsurugi.");
+    assert_eq!(missing.title, "tsurugi v9.9.9 não encontrada");
+    assert_eq!(missing.detail, "Não há release com a tag v9.9.9 em jaoohk/tsurugi.");
 }
 
 #[tokio::test]
@@ -178,8 +178,8 @@ async fn fetch_errors() {
     let gh = MockGitHub::start().await;
     let src = source(&gh.api, Some("0.1.0+abc"));
     let none = fetch(&src, None, Duration::from_secs(5)).await.unwrap_err();
-    assert_eq!(none.title, "No tsurugi release found");
-    assert_eq!(none.detail, "sphinxid/tsurugi has no published release yet.");
+    assert_eq!(none.title, "Nenhuma release do tsurugi encontrada");
+    assert_eq!(none.detail, "jaoohk/tsurugi ainda não tem release publicada.");
 
     gh.set(&gh.latest_path(), Reply::status(403).header("x-ratelimit-remaining", "0").header("x-ratelimit-reset", "1793114029"));
     let limited = fetch(&src, None, Duration::from_secs(5)).await.unwrap_err();
