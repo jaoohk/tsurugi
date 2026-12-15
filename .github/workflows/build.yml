@@ -76,7 +76,9 @@ jobs:
 
   release:
     name: publish release
-    if: startsWith(github.ref, 'refs/tags/v')
+    # Publish whatever built: one platform failing (e.g. no macOS runner available)
+    # must not block the release of the others.
+    if: always() && startsWith(github.ref, 'refs/tags/v')
     needs: build
     runs-on: ubuntu-24.04
     steps:
