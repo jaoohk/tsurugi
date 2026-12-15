@@ -198,7 +198,7 @@ fn session_transcript_narrow() {
     assert!(contains(&lines, "┃  ← Edit src/parser.ts"), "{joined}");
     assert!(contains(&lines, "2 - b"), "{joined}");
     assert!(contains(&lines, "2 + c"), "{joined}");
-    assert!(contains(&lines, "✓ lint [count=2]"), "{joined}");
+    assert!(contains(&lines, "lint [count=2]"), "{joined}");
     assert!(contains(&lines, "I fixed the bug."), "{joined}");
     assert!(contains(&lines, "- updated parser"), "{joined}");
     assert!(contains(&lines, "Build · Claude Sonnet 4.5 · 1m 12s · 3000.0 tok/s"), "{joined}");

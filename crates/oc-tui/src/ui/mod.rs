@@ -4,6 +4,7 @@ pub mod choice;
 pub mod dialog;
 #[cfg(test)]
 mod dialog_nd_tests;
+pub mod action_icons;
 pub mod diff;
 pub mod find;
 #[cfg(test)]

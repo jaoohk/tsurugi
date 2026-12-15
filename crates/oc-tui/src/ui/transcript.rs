@@ -1,6 +1,7 @@
 //! Session transcript: row model (`rows.ts`, `grouping/*`) and rendering of every message,
 //! part, tool, group and footer kind (`routes/session/index.tsx`, `group-view.tsx`).
 
+use super::action_icons::{self, Icon, IconStyle};
 use super::diff;
 use super::highlight::{filetype, highlight};
 use super::markdown::{self, MdOpts};
@@ -481,19 +482,39 @@ fn inline_row(
     error: Option<(&str, bool)>,
     click: Option<Click>,
 ) -> Vec<SLine> {
-    let w = ctx.width;
     let err_c = ctx.t().text.feedback.error.base;
     let mut style = fg(if failed { err_c } else { color });
     if denied {
         style = style.add_modifier(Modifier::CROSSED_OUT);
     }
+    inline_row_with(ctx, vec![Seg::new(format!("{icon:<2}"), style)], color, complete, failed, denied, spinner, pending, label, status, error, click)
+}
+
+/// [`inline_row`] with the icon cell given already styled (the action icons).
+#[allow(clippy::too_many_arguments)]
+fn inline_row_with(
+    ctx: &RCtx,
+    icon: Vec<Seg>,
+    color: Rgba,
+    complete: bool,
+    failed: bool,
+    denied: bool,
+    spinner: bool,
+    pending: &str,
+    label: Vec<Seg>,
+    status: Option<Seg>,
+    error: Option<(&str, bool)>,
+    click: Option<Click>,
+) -> Vec<SLine> {
+    let w = ctx.width;
+    let err_c = ctx.t().text.feedback.error.base;
     let mut out = Vec::new();
     let mut head: Vec<Seg>;
     if spinner {
         head = vec![Seg::new(format!("{} ", ctx.spinner()), fg(color))];
         head.extend(label.into_iter().map(|s| Seg::new(s.text, s.style.fg(color.tui()))));
     } else if complete || failed {
-        head = vec![Seg::new(format!("{icon:<2}"), style)];
+        head = icon;
         head.extend(label.into_iter().map(|s| {
             let mut st = s.style.fg(if failed { err_c.tui() } else { color.tui() });
             if denied {
@@ -656,7 +677,19 @@ fn inline_tool(ctx: &RCtx, t: &ToolPart, icon: &str, pending: &str, complete: bo
     let expanded = ctx.is_expanded(&format!("error:{}", t.id), false);
     let click = if failed { Some(Click::ToggleError(t.id.clone())) } else { on_click };
     let label = if failed && !complete { vec![s(error.clone().unwrap_or_default(), color)] } else { label };
-    inline_row(ctx, icon, color, complete, failed, denied, spinner, pending, label, status, error.as_deref().map(|e| (e, expanded)), click)
+    let style = IconStyle::from_config(ctx.config);
+    let action = if failed { Icon::Error } else { action_icons::icon_for(canonical_tool(&t.name)) };
+    let icon_segs = match action_icons::icon_seg(action, style, th) {
+        Some(seg) => vec![seg],
+        None => {
+            let mut st = fg(if failed { th.text.feedback.error.base } else { color });
+            if denied {
+                st = st.add_modifier(Modifier::CROSSED_OUT);
+            }
+            vec![Seg::new(format!("{icon:<2}"), st)]
+        }
+    };
+    inline_row_with(ctx, icon_segs, color, complete, failed, denied, spinner, pending, label, status, error.as_deref().map(|e| (e, expanded)), click)
 }
 
 fn diagnostics(ctx: &RCtx, meta: &Value, path: &str) -> Vec<SLine> {
@@ -725,8 +758,56 @@ fn change_counts(file: &PatchFile) -> Option<(String, String, &'static str)> {
 /// or a script's change past the size cap).
 fn patched_files(ctx: &RCtx, files: &[PatchFile], err: Option<(String, Rgba)>) -> Vec<SLine> {
     let th = ctx.t();
+    // Consecutive edits of the same file show once, their counts summed.
+    let mut merged: Vec<PatchFile> = Vec::new();
+    for f in files {
+        match merged.last_mut() {
+            Some(last) if last.path == f.path => {
+                last.kind = f.kind.clone();
+                if let (Some(a), Some(b)) = (last.additions.as_mut(), f.additions) {
+                    *a += b;
+                }
+                if let (Some(a), Some(b)) = (last.deletions.as_mut(), f.deletions) {
+                    *a += b;
+                }
+                if last.patch.is_empty() {
+                    last.patch = f.patch.clone();
+                }
+            }
+            _ => merged.push(f.clone()),
+        }
+    }
+    let style = IconStyle::from_config(ctx.config);
+    let icon = |kind: &str| {
+        action_icons::icon_seg(if kind == "add" { Icon::Write } else { Icon::Edit }, style, th)
+    };
+    let counts = |add: i64, del: i64| -> Vec<Seg> {
+        let mut v = Vec::new();
+        if add > 0 {
+            v.push(s(format!("+{add}"), th.diff.text_added));
+        }
+        if del > 0 {
+            v.push(s(format!(" \u{2212}{del}"), th.diff.text_removed));
+        }
+        v
+    };
+    let total = |fs: &[PatchFile], f: fn(&PatchFile) -> Option<i64>| fs.iter().filter_map(f).sum::<i64>();
     let mut out = Vec::new();
-    for (i, f) in files.iter().enumerate() {
+    if merged.len() > 1 {
+        // Group header: the action icon, the file count, and the totals on the right.
+        let mut segs = match icon("update") {
+            Some(i) => vec![i],
+            None => vec![pad(3)],
+        };
+        segs.push(s(format!("{} files changed", merged.len()), th.text.base));
+        let right = counts(total(&merged, |f| f.additions), total(&merged, |f| f.deletions));
+        let right_w: usize = right.iter().map(|x| x.width()).sum();
+        let used: usize = segs.iter().map(|x| x.width()).sum();
+        segs.push(pad(ctx.width.saturating_sub(used + right_w)));
+        segs.extend(right);
+        out.push(SLine::new(clip(&segs, ctx.width)));
+    }
+    for (i, f) in merged.iter().enumerate() {
         if i > 0 {
             out.push(SLine::blank());
         }
@@ -756,7 +837,25 @@ fn patched_files(ctx: &RCtx, files: &[PatchFile], err: Option<(String, Rgba)>) -
                 }
             }
         };
-        out.extend(block(ctx, path_header(ctx, label, &ctx.path(&f.path), th.text.muted, false), body, err.clone(), None));
+        // Header: icon, label, path, then +N −N on the right (and (new) for a created file).
+        let mut header = match icon(&f.kind) {
+            Some(i) => vec![i],
+            None => vec![pad(3)],
+        };
+        header.push(s(format!("{label} "), th.text.muted));
+        if f.kind == "add" {
+            header.push(s("(new) ", th.text.muted));
+        }
+        let right = counts(f.additions.unwrap_or(0), f.deletions.unwrap_or(0));
+        let right_w: usize = right.iter().map(|x| x.width()).sum();
+        let used: usize = header.iter().map(|x| x.width()).sum();
+        let inner = block_inner(ctx);
+        let path_max = inner.saturating_sub(used + right_w + 1).max(2);
+        header.push(s(locale::truncate_file_path(&ctx.path(&f.path), path_max), th.text.muted));
+        let used: usize = header.iter().map(|x| x.width()).sum();
+        header.push(pad(inner.saturating_sub(used + right_w)));
+        header.extend(right);
+        out.extend(block(ctx, header, body, err.clone(), None));
     }
     out
 }
@@ -1366,11 +1465,17 @@ fn render_part(ctx: &RCtx, r: &PartRef) -> Vec<SLine> {
             let bar = vec![pad(3), s("┃", bar_c), pad(1)];
             let start = time.as_ref().map(|t| t.created).unwrap_or(m.time.created);
             let end = time.as_ref().and_then(|t| t.completed).or(m.time.completed);
+            let style = IconStyle::from_config(ctx.config);
+            let think_icon = action_icons::icon_seg(Icon::Think, style, th).into_iter().collect::<Vec<_>>();
             let header = if !done {
-                vec![s(format!("{} Thinking", ctx.spinner()), warn60(ctx))]
+                let mut h = think_icon;
+                h.push(s(format!("{} Thinking", ctx.spinner()), warn60(ctx)));
+                h
             } else {
                 let d = end.map(|e| locale::duration((e - start).max(0))).unwrap_or_default();
-                vec![s(format!("Thought{}", if d.is_empty() { String::new() } else { format!(": {d}") }), warn60(ctx))]
+                let mut h = think_icon;
+                h.push(s(format!("Thought{}", if d.is_empty() { String::new() } else { format!(": {d}") }), warn60(ctx)));
+                h
             };
             let mut out = vec![SLine::new(header).prefixed(&bar), SLine::blank()];
             for l in md_lines(ctx, &content, ctx.width.saturating_sub(5), true, !done) {

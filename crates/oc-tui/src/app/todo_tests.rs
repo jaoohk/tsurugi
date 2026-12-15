@@ -184,8 +184,8 @@ fn transcript_renders_todowrite() {
         ],
         "{joined}"
     );
-    assert!(contains(&lines, "   ⚙ Todo update failed"), "{joined}");
-    assert!(contains(&lines, "   ⚙ Cleared todos"), "{joined}");
+    assert!(contains(&lines, "Todo update failed"), "{joined}");
+    assert!(contains(&lines, "Cleared todos"), "{joined}");
 }
 
 #[test]
