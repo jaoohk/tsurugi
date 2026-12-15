@@ -315,7 +315,7 @@ impl App {
         out.push(SLine::new(vec![bar.clone()]).with_bg(Some(bg)));
         // Metadata row: starts at the same column as the input text (column 4).
         let mut meta = vec![gutter(content_col)];
-        meta.extend(self.metadata_segs(t, hl, muted));
+        meta.extend(self.metadata_segs(t, hl, muted, width));
         out.push(SLine::new(meta).with_bg(Some(bg)));
         // Cap row: only the bottom-right corner bracket, in the last column, over the same panel background.
         let cap = vec![gutter(width.saturating_sub(1)), Seg::new("┛", bold(fg(accent)).bg(bg))];
@@ -342,7 +342,7 @@ impl App {
         locale::take_width(&text, tw).trim_end().to_string()
     }
 
-    fn metadata_segs(&self, t: &Theme, hl: Rgba, muted: bool) -> Vec<Seg> {
+    fn metadata_segs(&self, t: &Theme, hl: Rgba, muted: bool, box_width: usize) -> Vec<Seg> {
         let term_w = self.size.0 as usize;
         if self.editor.shell {
             return vec![s("Shell", hl)];
@@ -365,10 +365,16 @@ impl App {
         let limit = self.prompt_limit();
         let limit_text = limit.as_ref().map(|(t, _)| t.clone());
         let auto = self.autoaccept;
-        // The Auto JB button sits at the end of this row: keep its room out of the model name's.
+        // The Auto JB group sits at the end of this row: its width comes off the model name's
+        // budget, measured against the real prompt box (not the terminal).
         let jb = "[ Auto JB ]";
-        let jb_w = if term_w >= 60 { sw(jb) + 2 } else { 0 };
-        let width = term_w.saturating_sub(if term_w < 44 { 9 } else { 13 + jb_w });
+        let jb_name = self.auto_jb.as_deref().map(|n| locale::truncate(n, 28));
+        let jb_group = if term_w >= 60 {
+            2 + sw(jb) + jb_name.as_deref().map(|n| 1 + sw(n)).unwrap_or(0)
+        } else {
+            0
+        };
+        let width = box_width.saturating_sub(4 + jb_group + 2);
         let text = |a: &Option<String>, au: bool, m: &str, p: &str, v: &Option<String>| -> String {
             let mut parts: Vec<String> = Vec::new();
             if let Some(a) = a {
@@ -435,19 +441,15 @@ impl App {
             segs.push(pad(2));
             segs.push(s(l, if danger { t.text.feedback.error.base } else { t.text.muted }));
         }
-        if jb_w > 0 {
+        if jb_group > 0 {
             // A button, not prompt text: clicking it writes the best JB for this model into AGENTS.md.
             let accent = if muted { t.text.muted } else { t.text.action.primary.selected };
             segs.push(pad(2));
             segs.push(Seg::new(jb, bold(fg(accent))).on_click(Click::Custom("jb.auto".into())));
-            // The chosen jailbreak's name, in whatever room the row has left.
-            if let Some(name) = &self.auto_jb {
-                let used: usize = segs.iter().map(|x| x.width()).sum();
-                let room = term_w.saturating_sub(used + 1 + 2);
-                if room >= 4 {
-                    segs.push(pad(1));
-                    segs.push(s(locale::truncate(name, room), t.text.muted));
-                }
+            // The chosen jailbreak's name: its room was reserved above, so it shows whole.
+            if let Some(name) = jb_name {
+                segs.push(pad(1));
+                segs.push(s(name, t.text.muted));
             }
         }
         segs

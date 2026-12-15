@@ -276,6 +276,12 @@ mod tests {
         let joined = super::super::tests::render(&mut a, 120, 30).join("\n");
         assert!(joined.contains("Auto JB"), "{joined}");
         assert!(joined.contains("Jailbreak gulosiado"), "{joined}");
+        // A long name still shows whole: the provider suffix gives way first, never the name.
+        a.auto_jb = Some("Jailbreak gulosiado extremo".into());
+        let tight = super::super::tests::render(&mut a, 100, 30).join("\n");
+        assert!(tight.contains("Jailbreak gulosiado extremo"), "{tight}");
+        assert!(tight.contains("Claude Sonnet 4.5"), "{tight}");
+        assert!(!tight.contains("Anthropic"), "{tight}");
         // Narrow terminals drop the button (and the name) instead of squeezing the model name.
         let narrow = super::super::tests::render(&mut a, 50, 24).join("\n");
         assert!(!narrow.contains("Jailbreak gulosiado"), "{narrow}");
