@@ -1019,7 +1019,19 @@ impl App {
                 lines.push(SLine::new(vec![s(format!("{} tokens", locale::grouped(tokens as i64)), t.text.muted)]));
                 let mr = m.model.clone().unwrap_or_default();
                 if let Some(c) = self.models_ref().iter().find(|x| x.provider_id == mr.provider_id && x.id == mr.id).map(|x| x.limit.context).filter(|c| *c > 0.0) {
-                    lines.push(SLine::new(vec![s(format!("{}% used", ((tokens / c) * 100.0).round() as i64), t.text.muted)]));
+                    let pct = ((tokens / c) * 100.0).round().clamp(0.0, 100.0) as i64;
+                    // Segmented bar under the percentage: 2-cell blocks, crimson up to the share.
+                    let blocks = (w.saturating_sub(2) / 3).max(1);
+                    let filled = ((pct as usize) * blocks).div_ceil(100).min(blocks);
+                    let mut bar: Vec<Seg> = Vec::with_capacity(blocks * 2);
+                    for i in 0..blocks {
+                        if i > 0 {
+                            bar.push(Seg::new(" ", Style::default()));
+                        }
+                        bar.push(Seg::new("██", fg(if i < filled { t.text.action.primary.selected } else { t.text.muted }).add_modifier(ratatui::style::Modifier::DIM)));
+                    }
+                    lines.push(SLine::new(bar));
+                    lines.push(SLine::new(vec![s(format!("{pct}% used"), t.text.muted)]));
                 }
             }
             if s0.cost > 0.0 {
@@ -1043,7 +1055,7 @@ impl App {
                     _ => (t.text.muted, sv.status.status.as_str()),
                 };
                 let lc = if sv.status.status == "failed" { t.text.feedback.error.base } else { t.text.muted };
-                lines.push(SLine::new(vec![s("• ", c), Seg::new(locale::truncate_width(&sv.name, w.saturating_sub(sw(label) + 3)), bold(fg(t.text.base))), s(format!(" {label}"), lc)]));
+                lines.push(SLine::new(vec![s("● ", c), Seg::new(locale::truncate_width(&sv.name, w.saturating_sub(sw(label) + 3)), bold(fg(t.text.base))), s(format!(" {label}"), lc)]));
             }
         }
         // Todo block (the `opencode.sidebar.todo` built-in), after MCP.
