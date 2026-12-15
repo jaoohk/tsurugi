@@ -53,7 +53,7 @@ pub fn notify(app: &mut App, kind: &str, message: &str, title: Option<&str>) {
     }
     let child = app.session().is_some_and(|s| s.parent_id.is_some());
     if notifications && !child && app.focused == Some(false) {
-        let seq = notification_sequence(title.unwrap_or("OpenCode"), message);
+        let seq = notification_sequence(title.unwrap_or("Tsurugi"), message);
         use std::io::Write;
         let _ = std::io::stdout().write_all(seq.as_bytes());
         let _ = std::io::stdout().flush();

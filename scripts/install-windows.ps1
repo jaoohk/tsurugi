@@ -61,6 +61,28 @@ function Write-Ok($msg) { Write-Host "  $C_SUCCESS✓$C_RESET $C_STEEL$msg$C_RES
 
 function Write-Info($msg) { Write-Host "  $C_MUTED$msg$C_RESET" }
 
+function Complete-Install($exePath) {
+    Step 'instalando em ~\.local\bin e ajustando o PATH'
+    $binDir = Join-Path $HOME '.local\bin'
+    New-Item -ItemType Directory -Force $binDir | Out-Null
+    Copy-Item $exePath (Join-Path $binDir 'tsurugi.exe') -Force
+    $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+    if (($userPath -split ';') -notcontains $binDir) {
+        [Environment]::SetEnvironmentVariable('Path', ($userPath.TrimEnd(';') + ';' + $binDir), 'User')
+        Write-Ok "PATH atualizado ($binDir)"
+    }
+    Refresh-Path
+    Step 'teste rápido'
+    & tsurugi --version
+    Write-Ok 'tsurugi respondeu'
+    Write-Host ""
+    Write-Host "  $C_CRIMSON████████████████████████████████████████$C_RESET"
+    Write-Host "  $C_SUCCESS✓$C_RESET Pronto! Abre um terminal NOVO (PowerShell ou Windows Terminal) e digita:"
+    Write-Host "      $ESC[1mtsurugi$C_RESET"
+    Write-Host "  ${C_MUTED}Dentro da TUI, o primeiro login é com /connect (provider + API key/OAuth).$C_RESET"
+    Write-Host "  $C_CRIMSON████████████████████████████████████████$C_RESET"
+}
+
 function Test-VcTools {
     $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
     if (Test-Path $vswhere) {
@@ -84,6 +106,47 @@ function Install-WithWinget($id, $name, $override) {
 
 Refresh-Path
 Write-Banner
+
+# 0. Prebuilt release (fast path): download the published binary instead of compiling.
+# Skipped when running from inside a repo checkout (developer build) or with TSURUGI_FROM_SOURCE=1.
+$scriptInRepo = $false
+if ($MyInvocation.MyCommand.Path) {
+    $candidate0 = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
+    if (Test-Path (Join-Path $candidate0 'Cargo.toml')) { $scriptInRepo = $true }
+}
+if (-not $scriptInRepo -and $env:TSURUGI_FROM_SOURCE -ne '1') {
+    try {
+        $slug = $RepoUrl -replace '^https://github\.com/', '' -replace '\.git$', ''
+        $rel = Invoke-RestMethod -Headers @{ Accept = 'application/vnd.github+json'; 'User-Agent' = 'tsurugi-installer' } "https://api.github.com/repos/$slug/releases/latest" -ErrorAction Stop
+        $asset = $rel.assets | Where-Object { $_.name -like '*windows*x64*.zip' } | Select-Object -First 1
+        if ($asset) {
+            Step "baixando $($rel.tag_name) ($($asset.name)) — binário pronto, sem compilar"
+            $tmpDir = Join-Path $env:TEMP 'tsurugi-install'
+            New-Item -ItemType Directory -Force $tmpDir | Out-Null
+            $zip = Join-Path $tmpDir $asset.name
+            Invoke-WebRequest $asset.browser_download_url -OutFile $zip -ErrorAction Stop
+            $sums = $rel.assets | Where-Object { $_.name -eq 'SHA256SUMS' } | Select-Object -First 1
+            if ($sums) {
+                $sumFile = Join-Path $tmpDir 'SHA256SUMS'
+                Invoke-WebRequest $sums.browser_download_url -OutFile $sumFile -ErrorAction Stop
+                $line = Get-Content $sumFile | Where-Object { $_ -match [regex]::Escape($asset.name) } | Select-Object -First 1
+                $want = ($line -split '\s+')[0].ToLower()
+                $got = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+                if ($want -and $got -ne $want) { throw "SHA256 mismatch for $($asset.name)" }
+                Write-Ok 'checksum SHA256 confere'
+            }
+            $pkgDir = Join-Path $tmpDir 'pkg'
+            if (Test-Path $pkgDir) { Remove-Item $pkgDir -Recurse -Force }
+            Expand-Archive $zip -DestinationPath $pkgDir -ErrorAction Stop
+            $exe = Get-ChildItem $pkgDir -Recurse -Filter 'tsurugi.exe' | Select-Object -First 1
+            if (-not $exe) { throw 'tsurugi.exe não encontrado no pacote da release' }
+            Complete-Install $exe.FullName
+            return
+        }
+    } catch {
+        Write-Info "binário pronto indisponível ($($_.Exception.Message)) — seguindo pro build do fonte"
+    }
+}
 
 # 1. Git (needed to fetch the repo; also used by tsurugi itself)
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
@@ -138,26 +201,5 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "cargo build failed (exit $LASTEXITCODE)" }
 } finally { Pop-Location }
 
-# 6. Install to ~/.local/bin and make sure it is on the user PATH
-Step 'instalando em ~\.local\bin e ajustando o PATH'
-$binDir = Join-Path $HOME '.local\bin'
-New-Item -ItemType Directory -Force $binDir | Out-Null
-Copy-Item (Join-Path $repoRoot 'target\release\tsurugi.exe') (Join-Path $binDir 'tsurugi.exe') -Force
-$userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
-if (($userPath -split ';') -notcontains $binDir) {
-    [Environment]::SetEnvironmentVariable('Path', ($userPath.TrimEnd(';') + ';' + $binDir), 'User')
-    Write-Ok "PATH atualizado ($binDir)"
-}
-
-# 7. Smoke test in THIS session's refreshed PATH
-Refresh-Path
-Step 'teste rápido'
-& tsurugi --version
-Write-Ok 'tsurugi respondeu'
-
-Write-Host ""
-Write-Host "  $C_CRIMSON████████████████████████████████████████$C_RESET"
-Write-Host "  $C_SUCCESS✓$C_RESET Pronto! Abre um terminal NOVO (PowerShell ou Windows Terminal) e digita:"
-Write-Host "      $ESC[1mtsurugi$C_RESET"
-Write-Host "  ${C_MUTED}Dentro da TUI, o primeiro login é com /connect (provider + API key/OAuth).$C_RESET"
-Write-Host "  $C_CRIMSON████████████████████████████████████████$C_RESET"
+# 6+7. Install to ~/.local/bin, PATH, smoke test (shared with the prebuilt fast path)
+Complete-Install (Join-Path $repoRoot 'target\release\tsurugi.exe')

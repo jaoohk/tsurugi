@@ -783,6 +783,13 @@ pub async fn ensure(options: &EnsureOptions, on_start: OnStart<'_>) -> anyhow::R
             if let Some(failed) = pool.reap() {
                 anyhow::bail!(failed);
             }
+            // A registration whose process is already gone must not pay the spawn-delay grace
+            // period: recruit a replacement on this pass instead of waiting it out.
+            if let Some(info) = &registration.info {
+                if !alive(info.pid) {
+                    pool.recruit_now();
+                }
+            }
             if pool.should_recruit(registration.info.is_some()) {
                 announce(StartReason::Missing, None);
                 let mut env: IndexMap<String, Option<String>> = options.env.iter().map(|(k, v)| (k.clone(), Some(v.clone()))).collect();
