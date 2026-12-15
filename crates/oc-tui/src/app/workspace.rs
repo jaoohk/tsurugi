@@ -292,7 +292,7 @@ impl App {
             o.search_footer = Some(footer);
             sel.options.insert(0, o);
         }
-        sel.no_match = loading.then(|| "Searching session…".to_string());
+        sel.no_match = loading.then(|| "Buscando sessão…".to_string());
         self.dirty = true;
     }
 
@@ -341,7 +341,7 @@ impl App {
         s.placeholder = "Search worktrees…".into();
         s.can_back = true;
         s.empty = Some("Loading worktrees…".into());
-        s.no_match = Some("No matching worktrees".into());
+        s.no_match = Some("Nenhum worktree correspondente".into());
         s.footer_text = Some(("Loading worktrees…".into(), self.theme().dialog().text.muted));
         s.hints = vec![("new worktree".into(), "ctrl+n".into())];
         s.actions = vec![
@@ -373,7 +373,7 @@ impl App {
                     }
                     let width = dirs.iter().map(|d| sw(&abbreviate_home(d))).max().unwrap_or(0);
                     sel.options = dirs.iter().map(|d| Opt::new(basename(d).to_string(), format!("worktree:{d}")).foot(format!("{:<width$}", abbreviate_home(d)))).collect();
-                    sel.empty = Some("No matching worktrees".into());
+                    sel.empty = Some("Nenhum worktree correspondente".into());
                 }
                 Err(_) => sel.footer_text = Some(("Could not refresh projects.".into(), app.themes.current.dialog().text.feedback.error.base)),
             }

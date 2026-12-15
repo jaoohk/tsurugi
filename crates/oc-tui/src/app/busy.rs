@@ -5,8 +5,8 @@
 //! interrupt hint:
 //!
 //! ```text
-//! ⠹ Waiting for Claude Sonnet 4.5… (12s · esc to interrupt)
-//! ⠼ Running shell… (1m 05s · ↓ 1.2k tokens · esc to interrupt)
+//! ⠹ Waiting for Claude Sonnet 4.5… (12s · esc pra interromper)
+//! ⠼ Running shell… (1m 05s · ↓ 1.2k tokens · esc pra interromper)
 //!   $ npm test
 //! ```
 //!
@@ -403,9 +403,9 @@ pub fn line(st: &Status, o: &LineOpts) -> SLine {
     let tokens = st.tokens.map(|(n, est)| format!("↓ {}{} tokens", if est { "~" } else { "" }, format_tokens(n)));
     let hint: Option<Vec<Seg>> = (!o.interrupt_key.is_empty()).then(|| {
         if o.armed {
-            vec![seg(format!("{} again to interrupt", o.interrupt_key), fg(t.text.feedback.warning.base))]
+            vec![seg(format!("{} de novo pra interromper", o.interrupt_key), fg(t.text.feedback.warning.base))]
         } else {
-            vec![seg(o.interrupt_key, fg(t.text.base)), seg(" to interrupt", fg(t.text.muted))]
+            vec![seg(o.interrupt_key, fg(t.text.base)), seg(" pra interromper", fg(t.text.muted))]
         }
     });
     let details = |with_tokens: bool, with_hint: bool| -> Vec<Seg> {
@@ -738,9 +738,9 @@ mod tests {
         let theme = crate::theme::ThemeManager::new(None, crate::theme::Mode::Dark, None).current;
         let st = Status { phase: Phase::Waiting("Claude Sonnet 4.5".into()), started: Some(0), tokens: Some((1234.0, false)) };
         let o = |width: usize, armed: bool| LineOpts { theme: &theme, spinner: "⠋", spinner_color: theme.text.base, interrupt_key: "esc", armed, now: 65_000, width };
-        assert_eq!(text(&line(&st, &o(100, false))), "⠋ Waiting for Claude Sonnet 4.5… (1m 05s · ↓ 1.2k tokens · esc to interrupt)");
-        assert_eq!(text(&line(&st, &o(100, true))), "⠋ Waiting for Claude Sonnet 4.5… (1m 05s · ↓ 1.2k tokens · esc again to interrupt)");
-        assert_eq!(text(&line(&st, &o(60, false))), "⠋ Waiting for Claude Sonnet 4.5… (1m 05s · esc to interrupt)");
+        assert_eq!(text(&line(&st, &o(100, false))), "⠋ Waiting for Claude Sonnet 4.5… (1m 05s · ↓ 1.2k tokens · esc pra interromper)");
+        assert_eq!(text(&line(&st, &o(100, true))), "⠋ Waiting for Claude Sonnet 4.5… (1m 05s · ↓ 1.2k tokens · esc de novo pra interromper)");
+        assert_eq!(text(&line(&st, &o(60, false))), "⠋ Waiting for Claude Sonnet 4.5… (1m 05s · ↓ 1.2k tokens)");
         assert_eq!(text(&line(&st, &o(41, false))), "⠋ Waiting for Claude Sonnet 4.5… (1m 05s)");
         assert_eq!(text(&line(&st, &o(40, false))), "⠋ Waiting for Claude Sonnet 4.… (1m 05s)");
         assert_eq!(text(&line(&st, &o(30, false))), "⠋ Waiting for Claude… (1m 05s)");

@@ -191,7 +191,7 @@ impl App {
                 let connected = servers.iter().filter(|s| s.status.status == "connected").count();
                 if failed > 0 {
                     left.push(s("● ", t.text.feedback.error.base));
-                    left.push(s(format!("{failed} MCP failed"), t.text.base));
+                    left.push(s(if failed == 1 { "1 MCP falhou".to_string() } else { format!("{failed} MCPs falharam") }, t.text.base));
                 } else {
                     left.push(s("● ", if connected > 0 { t.text.feedback.success.base } else { t.text.muted }));
                     left.push(Seg::new(format!("{} MCP", servers.len()), bold(fg(t.text.base))));
@@ -333,9 +333,9 @@ impl App {
         let normal = ["Fix a TODO in the codebase", "What is the tech stack of this project?", "Fix broken tests"];
         let shell = ["ls -la", "git status", "pwd"];
         let text = if self.editor.shell {
-            format!("Run a command… \"{}\"", shell[self.placeholder % shell.len()])
+            format!("Execute um comando… \"{}\"", shell[self.placeholder % shell.len()])
         } else {
-            format!("Ask anything… \"{}\"", normal[self.placeholder % normal.len()])
+            format!("Pergunte qualquer coisa… \"{}\"", normal[self.placeholder % normal.len()])
         };
         let tw = if w < 44 { w.saturating_sub(5) } else { 75.min(w.saturating_sub(4)).saturating_sub(5) }.max(1);
         let _ = width;
@@ -352,9 +352,9 @@ impl App {
         let model = self.current_model();
         let info = self.current_model_info();
         let (model_name, provider) = match &model {
-            None => ("No provider selected".to_string(), "Connect a provider".to_string()),
+            None => ("Nenhum provedor selecionado".to_string(), "Conecte um provedor".to_string()),
             Some(m) => {
-                let name = info.as_ref().map(|i| i.name.clone()).unwrap_or_else(|| format!("{} (unavailable)", m.id));
+                let name = info.as_ref().map(|i| i.name.clone()).unwrap_or_else(|| format!("{} (indisponível)", m.id));
                 let p = self.providers().iter().find(|p| p.id == m.provider_id).map(|p| p.name.clone()).filter(|n| !n.is_empty()).unwrap_or(m.provider_id.clone());
                 (name, p)
             }
@@ -484,10 +484,10 @@ impl App {
             }
             left.push(pad(1));
             if self.interrupt > 0 {
-                left.push(s("esc again to interrupt", t.text.feedback.warning.base));
+                left.push(s("esc de novo pra interromper", t.text.feedback.warning.base));
             } else {
                 left.push(s("esc", t.text.base));
-                left.push(s(" interrupt", t.text.muted));
+                left.push(s(" interromper", t.text.muted));
             }
         } else {
             let dir = self.location_dir();
@@ -504,7 +504,7 @@ impl App {
         let mut right: Vec<Seg> = Vec::new();
         if self.editor.shell {
             right.push(s("esc", t.text.base));
-            right.push(s(if term_w < 44 { " shell" } else { " exit shell mode" }, t.text.muted));
+            right.push(s(if term_w < 44 { " shell" } else { " sair do modo shell" }, t.text.muted));
         } else if self.builtin_active("opencode.prompt.footer") {
             let status = self.usage_status();
             let sid = self.session_id().map(|x| x.to_string());
@@ -644,23 +644,23 @@ impl App {
         let mut lines: Vec<SLine> = Vec::new();
         if count == 0 {
             let text = match ac.mode.as_str() {
-                "command" => "No matching commands",
+                "command" => "Nenhum comando correspondente",
                 "directory" => {
                     if ac.loading {
-                        "Searching…"
+                        "Buscando…"
                     } else if ac.error {
                         "Could not search directories. Keep typing to try again."
                     } else {
-                        "No matching directories"
+                        "Nenhum diretório correspondente"
                     }
                 }
                 _ => {
                     if ac.loading {
-                        "Searching…"
+                        "Buscando…"
                     } else if ac.error {
                         "Could not search files. Keep typing to try again."
                     } else {
-                        "No matching files, agents, or references"
+                        "Nenhum arquivo, agente ou referência correspondente"
                     }
                 }
             };
@@ -767,7 +767,7 @@ impl App {
             let bg = t.background.raised.base.tui();
             let first = queued[0].payload.get("text").and_then(|v| v.as_str()).unwrap_or("").replace('\n', " ");
             let bar = Seg::new("┃", Style::default().fg(t.border.tui()).bg(bg));
-            let text = vec![s(format!("{} queued", queued.len()), t.text.base), s(format!(" · {first}"), t.text.muted)];
+            let text = vec![s(format!("{} na fila", queued.len()), t.text.base), s(format!(" · {first}"), t.text.muted)];
             dock.push(SLine::new(vec![bar.clone()]).with_bg(Some(bg)).on_click(Some(Click::QueuedDialog)));
             let mut l = vec![bar.clone(), pad(2)];
             // `paddingLeft` 2, `paddingRight` 2 (2.2.7; was 1).
@@ -803,7 +803,7 @@ impl App {
         // prompt box, or (idle) one row for "Jump to latest".
         // Navigation slack below a short transcript also counts as away (`isAwayFromBottom`).
         let away = self.views.get(sid).is_some_and(|v| v.scroll_from_bottom > 0 || v.nav_slack > 0);
-        let jump = "Jump to latest ↓";
+        let jump = "Ir para o fim ↓";
         let busy_w = if away { width.saturating_sub(sw(jump) + 1) } else { width };
         let busy = self.busy_lines(t, busy_w, self.highlight(t));
         let strip_h = if busy.is_empty() { 1 } else { busy.len() as u16 + 2 };

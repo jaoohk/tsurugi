@@ -28,7 +28,7 @@ impl Env {
     }
 
     pub fn command(&self, args: &[&str]) -> Command {
-        let mut c = Command::new(env!("CARGO_BIN_EXE_ocd"));
+        let mut c = Command::new(env!("CARGO_BIN_EXE_tsurugi"));
         c.args(args)
             .current_dir(self.path("work"))
             .env("HOME", self.path("home"))

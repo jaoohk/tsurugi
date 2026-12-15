@@ -284,13 +284,13 @@ fn a_short_transcript_gets_navigation_slack() {
     let mut a = fixture(true);
     a.store.messages.get_mut(SID).unwrap().truncate(2);
     let screen = text(&frame(&mut a));
-    assert!(!screen.contains("Jump to latest"), "{screen}");
+    assert!(!screen.contains("Ir para o fim"), "{screen}");
     a.run_command("session.find", None);
     typ(&mut a, "needle");
     let screen = text(&frame(&mut a));
-    assert!(screen.contains("Find · 1 of 4") && screen.contains("Jump to latest ↓"), "{screen}");
+    assert!(screen.contains("Find · 1 of 4") && screen.contains("Ir para o fim ↓"), "{screen}");
     let rows: Vec<&str> = screen.lines().collect();
     assert_eq!(rows[2].trim(), "┃  Where is the needle?", "{screen}");
     a.on_key(Stroke::key("escape"));
-    assert!(text(&frame(&mut a)).contains("Jump to latest ↓"));
+    assert!(text(&frame(&mut a)).contains("Ir para o fim ↓"));
 }

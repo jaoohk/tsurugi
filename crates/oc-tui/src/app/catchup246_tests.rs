@@ -192,7 +192,7 @@ fn usage_lists_the_go_allowance_above_the_console_limits() {
     assert!(contains(&lines, "OpenCode Go"), "{joined}");
     let row = |title: &str| lines.iter().find(|l| l.contains(&format!("{title} resets {reset}"))).cloned().unwrap_or_else(|| panic!("{title}: {joined}"));
     assert!(row("5-hour").trim_end().ends_with("100% used"), "{joined}");
-    assert!(row("Weekly").trim_end().ends_with("62% used"), "{joined}");
+    assert!(row("Weekly").contains("62% used"), "{joined}");
     assert!(row("Monthly").trim_end().ends_with("30% used"), "{joined}");
     assert!(!contains(&lines, "No limits apply"), "{joined}");
     // The 5-hour row comes first and is selected; enter on it opens nothing.

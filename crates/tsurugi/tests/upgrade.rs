@@ -21,7 +21,7 @@ struct Case {
 /// The built binary at `path`: a hard link (renaming over it never touches the original), else a copy.
 fn place_binary(path: &Path) {
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-    let built = Path::new(env!("CARGO_BIN_EXE_ocd"));
+    let built = Path::new(env!("CARGO_BIN_EXE_tsurugi"));
     if std::fs::hard_link(built, path).is_err() {
         std::fs::copy(built, path).unwrap();
     }
@@ -66,7 +66,7 @@ impl Case {
     }
 
     fn untouched(&self) -> bool {
-        std::fs::metadata(&self.exe).unwrap().len() == std::fs::metadata(env!("CARGO_BIN_EXE_ocd")).unwrap().len()
+        std::fs::metadata(&self.exe).unwrap().len() == std::fs::metadata(env!("CARGO_BIN_EXE_tsurugi")).unwrap().len()
             && std::fs::read_dir(self.exe.parent().unwrap()).unwrap().count() == 1
     }
 
@@ -117,7 +117,7 @@ async fn a_newer_release_replaces_the_binary() {
     assert_eq!(std::fs::metadata(&c.exe).unwrap().permissions().mode() & 0o111, 0o111);
     assert_eq!(std::fs::read_dir(c.exe.parent().unwrap()).unwrap().count(), 1, "no staged files left");
     // The original build is untouched (the copy was replaced, not written into).
-    assert!(std::fs::metadata(env!("CARGO_BIN_EXE_ocd")).unwrap().len() > new.len() as u64);
+    assert!(std::fs::metadata(env!("CARGO_BIN_EXE_tsurugi")).unwrap().len() > new.len() as u64);
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

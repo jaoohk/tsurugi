@@ -151,7 +151,7 @@ fn home_wide_logo_and_prompt() {
     assert!(joined.contains("▄"), "{joined}");
     assert!(joined.contains("▀"), "{joined}");
     assert!(contains(&lines, "┏"), "{joined}");
-    assert!(contains(&lines, "❯ Ask anything… \"What is the tech stack of this project?\""), "{joined}");
+    assert!(contains(&lines, "❯ Pergunte qualquer coisa… \"What is the tech stack of this project?\""), "{joined}");
     assert!(contains(&lines, "Build · Claude Sonnet 4.5 Anthropic"), "{joined}");
     assert!(contains(&lines, "┛"));
     assert!(contains(&lines, "shift+tab agents  ctrl+p commands"), "{joined}");
@@ -332,8 +332,8 @@ fn prompt_typing_shell_mode_and_clear() {
     a.on_key(Stroke::key("!"));
     assert!(a.editor.shell);
     let lines = render(&mut a, 100, 30);
-    assert!(contains(&lines, "Run a command… \""), "{}", lines.join("\n"));
-    assert!(contains(&lines, "esc exit shell mode"));
+    assert!(contains(&lines, "Execute um comando… \""), "{}", lines.join("\n"));
+    assert!(contains(&lines, "esc sair do modo shell"));
     assert!(contains(&lines, "Shell"));
     a.on_key(Stroke::key("escape"));
     assert!(!a.editor.shell);
@@ -470,10 +470,10 @@ fn streaming_events_update_view() {
     a.on_event(ev("session.text.delta", json!({"sessionID": sid, "assistantMessageID": "msg_9", "ordinal": 0, "delta": "Streaming reply"})));
     let lines = render(&mut a, 80, 60);
     assert!(contains(&lines, "Streaming reply"), "{}", lines.join("\n"));
-    assert!(contains(&lines, "esc interrupt"), "{}", lines.join("\n"));
+    assert!(contains(&lines, "esc interromper"), "{}", lines.join("\n"));
     a.on_key(Stroke::key("escape"));
     let lines = render(&mut a, 80, 60);
-    assert!(contains(&lines, "esc again to interrupt"));
+    assert!(contains(&lines, "esc de novo pra interromper"));
 }
 
 // session-tabs.tsx: the routed session's tab opens from the first route, so `--session` starts with its tab (and
@@ -993,12 +993,12 @@ fn busy_status_line_wide_and_narrow() {
     let sid = busy_fixture(&mut a);
     // Request out, no tokens yet: animations are off in the fixture, so the glyph is static.
     let lines = render(&mut a, 100, 40);
-    assert_eq!(busy_row(&lines).trim(), "⋯ Waiting for Claude Sonnet 4.5… (12s · esc to interrupt)", "{}", lines.join("\n"));
+    assert_eq!(busy_row(&lines).trim(), "⋯ Waiting for Claude Sonnet 4.5… (12s · esc pra interromper)", "{}", lines.join("\n"));
     // The line sits one blank row above the prompt box; upstream's footer bar stays.
     let row = lines.iter().position(|l| l.contains("Waiting for")).unwrap();
     assert!(lines[row + 1].trim().is_empty(), "{}", lines.join("\n"));
-    assert!(lines[row + 2].trim_start().starts_with('┃'), "{}", lines.join("\n"));
-    assert!(contains(&lines, "[⋯] esc interrupt"), "{}", lines.join("\n"));
+    assert!(lines[row + 2].trim_start().starts_with('┏'), "{}", lines.join("\n"));
+    assert!(contains(&lines, "[⋯] esc interromper"), "{}", lines.join("\n"));
     let lines = render(&mut a, 40, 30);
     assert_eq!(busy_row(&lines).trim(), "⋯ Waiting for Claude Sonnet 4.5… (12s)", "{}", lines.join("\n"));
     // A running tool.
@@ -1007,21 +1007,21 @@ fn busy_status_line_wide_and_narrow() {
     a.on_event(busy_ev("session.tool.called", json!({"sessionID": sid, "assistantMessageID": "msg_9", "id": "t9", "input": {"command": "npm test"}})));
     // The command goes on its own row under the status, then a blank row, then the prompt box.
     let lines = render(&mut a, 100, 40);
-    assert_eq!(busy_row(&lines).trim(), "⋯ Running shell… (12s · ↓ ~6 tokens · esc to interrupt)", "{}", lines.join("\n"));
+    assert_eq!(busy_row(&lines).trim(), "⋯ Running shell… (12s · ↓ ~6 tokens · esc pra interromper)", "{}", lines.join("\n"));
     let row = lines.iter().position(|l| l.contains("Running shell…")).unwrap();
     assert_eq!(lines[row + 1].trim(), "$ npm test", "{}", lines.join("\n"));
     assert!(lines[row + 2].trim().is_empty(), "{}", lines.join("\n"));
-    assert!(lines[row + 3].trim_start().starts_with('┃'), "{}", lines.join("\n"));
+    assert!(lines[row + 3].trim_start().starts_with('┏'), "{}", lines.join("\n"));
     let lines = render(&mut a, 40, 30);
     assert_eq!(busy_row(&lines).trim(), "⋯ Running shell… (12s · ↓ ~6 tokens)", "{}", lines.join("\n"));
     // Armed interrupt.
     a.on_key(Stroke::key("escape"));
     let lines = render(&mut a, 100, 40);
-    assert!(busy_row(&lines).ends_with("esc again to interrupt)"), "{}", lines.join("\n"));
+    assert!(busy_row(&lines).ends_with("esc de novo pra interromper)"), "{}", lines.join("\n"));
     // Idle: gone.
     a.on_event(busy_ev("session.execution.succeeded", json!({"sessionID": sid})));
     let lines = render(&mut a, 100, 40);
-    assert!(!lines.iter().any(|l| l.contains("Running shell…") || l.contains("$ npm test") || l.contains("to interrupt")), "{}", lines.join("\n"));
+    assert!(!lines.iter().any(|l| l.contains("Running shell…") || l.contains("$ npm test") || l.contains("pra interromper")), "{}", lines.join("\n"));
     assert!(a.busy.is_empty());
 }
 
