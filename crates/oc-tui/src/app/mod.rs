@@ -18,6 +18,7 @@ pub mod find;
 pub mod highlights;
 pub mod images;
 pub mod integration;
+pub mod jb;
 pub mod location;
 pub mod media;
 pub mod session_list;

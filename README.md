@@ -70,6 +70,11 @@ tsurugi --version                      # tsurugi v… (opencode 2.4.6)
 
 Primeiro login dentro da TUI: `/connect` → provider → API key/OAuth. Depois `/models` pra escolher o modelo.
 
+**Auto JB:** dentro da TUI, `/jb` (ou "Auto JB" na paleta) procura no catálogo
+[GambiarraAPI](https://gambiarraapi.cloud/jailbreaks) o melhor jailbreak pro modelo atual
+(casa o nome do modelo, desempata por nota da comunidade e visualizações) e coloca o prompt dele
+no editor, pronto pra revisar antes de enviar.
+
 ## 04 // Tema Ryoku
 
 <p align="center"><img src="assets/readme/palette.svg" alt="Paleta Ryoku do Tsurugi" width="100%"></p>

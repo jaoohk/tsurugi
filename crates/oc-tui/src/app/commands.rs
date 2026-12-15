@@ -266,6 +266,7 @@ impl App {
         v.push(cmd("agent.list", "Switch agent", "Agent").slash("agents"));
         v.push(cmd("usage.show", "View usage", "Agent").slash("usage"));
         v.push(cmd("mcp.list", "MCP servers", "Agent").slash("mcps"));
+        v.push(cmd("jb.auto", "Auto JB", "Prompt").slash("jb").suggested(true));
         v.push(cmd("agent.cycle", "Agent cycle", "Agent").hidden());
         v.push(cmd("variant.cycle", "Variant cycle", "Agent"));
         let has_variants = self.current_model_info().is_some_and(|m| !m.variants.is_empty());
@@ -518,6 +519,7 @@ impl App {
                 self.cycle_models(fav, id.ends_with("reverse"));
             }
             "mcp.list" => self.open_mcp_dialog(),
+            "jb.auto" => self.auto_jb(),
             "usage.show" => self.open_usage(),
             "provider.connect" => self.open_integrations(true, None, false),
             "opencode.settings" => self.open_settings(None),

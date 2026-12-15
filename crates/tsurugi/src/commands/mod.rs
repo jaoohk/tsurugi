@@ -122,16 +122,33 @@ async fn serve(global: &Global, input: &Input) -> anyhow::Result<i32> {
 static LOADING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 static LOADING_THREAD: std::sync::Mutex<Option<std::thread::JoinHandle<()>>> = std::sync::Mutex::new(None);
 
-fn loading_bar(filled: usize) -> String {
+// Tsurugi palette for the startup notice (truecolor ANSI; plain text when stderr is not a terminal).
+const C_RESET: &str = "\x1b[0m";
+const C_CRIMSON: &str = "\x1b[38;2;224;36;60m";
+const C_STEEL: &str = "\x1b[38;2;159;176;198m";
+const C_MUTED: &str = "\x1b[38;2;111;129;155m";
+const C_WARN: &str = "\x1b[38;2;232;180;76m";
+
+fn paint(on: bool, color: &str, text: &str) -> String {
+    if on && !text.is_empty() {
+        format!("{color}{text}{C_RESET}")
+    } else {
+        text.to_string()
+    }
+}
+
+fn loading_bar(on: bool, filled: usize) -> String {
     let f = filled.min(24);
-    format!("{}{}", "█".repeat(f), "░".repeat(24 - f))
+    format!("{}{}", paint(on, C_CRIMSON, &"█".repeat(f)), paint(on, C_MUTED, &"░".repeat(24 - f)))
 }
 
 fn on_start(reason: service::StartReason, previous: Option<&str>) {
+    use std::io::IsTerminal;
     tracing::info!(reason = reason.as_str(), previousVersion = previous.unwrap_or(""), "background service starting");
     // Big block glyph left of the notice, like the upstream update splash: the "t" of the
     // tsurugi wordmark halved into 3 terminal rows (`▀`/`▄`), text aligned to its top row,
     // and an animated loading bar on its last row while the service comes up.
+    let color = std::io::stderr().is_terminal();
     let glyph = ["▄▄██▄▄", "▀▀██▀▀", "  ████"];
     let (line1, line2) = match reason {
         service::StartReason::VersionMismatch => (
@@ -142,20 +159,21 @@ fn on_start(reason: service::StartReason, previous: Option<&str>) {
     };
     let mut out = String::new();
     for (i, row) in glyph.iter().enumerate() {
-        out.push_str(row);
+        out.push_str(&paint(color, C_CRIMSON, row));
         match i {
             0 => {
                 out.push_str("  ");
-                out.push_str(line1);
+                out.push_str(&paint(color, C_STEEL, line1));
             }
             1 => {
                 out.push_str("  ");
-                out.push_str(line2);
+                out.push_str(&paint(color, C_MUTED, line2));
             }
             _ => {
                 out.push_str("  ");
-                out.push_str(&loading_bar(0));
-                out.push_str("  1/3");
+                out.push_str(&loading_bar(color, 0));
+                out.push_str("  ");
+                out.push_str(&paint(color, C_WARN, "1/3"));
             }
         }
         // No trailing newline on the bar row: the animation thread rewrites that same
@@ -166,8 +184,7 @@ fn on_start(reason: service::StartReason, previous: Option<&str>) {
         }
     }
     write_stderr(&out);
-    use std::io::IsTerminal;
-    if !std::io::stderr().is_terminal() {
+    if !color {
         return;
     }
     use std::sync::atomic::Ordering;
@@ -185,7 +202,13 @@ fn on_start(reason: service::StartReason, previous: Option<&str>) {
             let cyc = frame % 49;
             let filled = if cyc <= 24 { cyc } else { 48 - cyc };
             let step = (frame / 17) % 3 + 1;
-            write_stderr(&format!("\r  ████  {}  {step}/3", loading_bar(filled)));
+            let line = format!(
+                "\r  {}  {}  {}",
+                paint(true, C_CRIMSON, "████"),
+                loading_bar(true, filled),
+                paint(true, C_WARN, &format!("{step}/3"))
+            );
+            write_stderr(&line);
         }
     });
     if let Ok(mut slot) = LOADING_THREAD.lock() {
