@@ -144,7 +144,7 @@ pub fn epilogue(session: Option<(&str, &str)>, updated_version: Option<&str>) ->
     }
     lines.push(String::new());
     if let Some(v) = updated_version {
-        lines.push(format!("  {dim}Run {reset}{bold}tsurugi{reset}{dim} to use {reset}{bold}{v}{reset}"));
+        lines.push(format!("  {dim}Execute {reset}{bold}tsurugi{reset}{dim} para usar a versão {reset}{bold}{v}{reset}"));
         lines.push(String::new());
     }
     if let Some((title, session_id)) = session {

@@ -119,25 +119,86 @@ async fn serve(global: &Global, input: &Input) -> anyhow::Result<i32> {
     .await
 }
 
+static LOADING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+static LOADING_THREAD: std::sync::Mutex<Option<std::thread::JoinHandle<()>>> = std::sync::Mutex::new(None);
+
+fn loading_bar(filled: usize) -> String {
+    let f = filled.min(24);
+    format!("{}{}", "█".repeat(f), "░".repeat(24 - f))
+}
+
 fn on_start(reason: service::StartReason, previous: Option<&str>) {
     tracing::info!(reason = reason.as_str(), previousVersion = previous.unwrap_or(""), "background service starting");
     // Big block glyph left of the notice, like the upstream update splash: the "t" of the
-    // tsurugi wordmark halved into 3 terminal rows (`▀`/`▄`), text aligned to its top row.
+    // tsurugi wordmark halved into 3 terminal rows (`▀`/`▄`), text aligned to its top row,
+    // and an animated loading bar on its last row while the service comes up.
     let glyph = ["▄▄██▄▄", "▀▀██▀▀", "  ████"];
-    let text = match reason {
-        service::StartReason::VersionMismatch => "Restarting background server (version mismatch)...",
-        service::StartReason::Missing => "Starting background server...",
+    let (line1, line2) = match reason {
+        service::StartReason::VersionMismatch => (
+            "Reiniciando o servidor em segundo plano (versão diferente)...",
+            "Iniciando o novo serviço em segundo plano",
+        ),
+        service::StartReason::Missing => ("Iniciando o servidor em segundo plano...", "Aguardando o serviço ficar pronto"),
     };
     let mut out = String::new();
     for (i, row) in glyph.iter().enumerate() {
         out.push_str(row);
-        if i == 0 {
-            out.push_str("  ");
-            out.push_str(text);
+        match i {
+            0 => {
+                out.push_str("  ");
+                out.push_str(line1);
+            }
+            1 => {
+                out.push_str("  ");
+                out.push_str(line2);
+            }
+            _ => {
+                out.push_str("  ");
+                out.push_str(&loading_bar(0));
+                out.push_str("  1/3");
+            }
         }
         out.push('\n');
     }
     write_stderr(&out);
+    use std::sync::atomic::Ordering;
+    if LOADING.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    let handle = std::thread::spawn(move || {
+        let mut frame = 0usize;
+        loop {
+            std::thread::sleep(std::time::Duration::from_millis(140));
+            if !LOADING.load(Ordering::SeqCst) {
+                break;
+            }
+            frame += 1;
+            let cyc = frame % 49;
+            let filled = if cyc <= 24 { cyc } else { 48 - cyc };
+            let step = (frame / 17) % 3 + 1;
+            write_stderr(&format!("\r\x1b[1A  ████  {}  {step}/3", loading_bar(filled)));
+        }
+    });
+    if let Ok(mut slot) = LOADING_THREAD.lock() {
+        *slot = Some(handle);
+    }
+}
+
+/// Stop the startup loading animation and move past its bar line (called once the
+/// service answered, right before the TUI takes the screen).
+fn stop_loading() {
+    use std::sync::atomic::Ordering;
+    LOADING.store(false, Ordering::SeqCst);
+    let mut was_running = false;
+    if let Ok(mut slot) = LOADING_THREAD.lock() {
+        if let Some(h) = slot.take() {
+            was_running = true;
+            let _ = h.join();
+        }
+    }
+    if was_running {
+        write_stderr("\n");
+    }
 }
 
 fn tui_options(input: &Input, server: &connection::Resolved, requested_server: bool) -> oc_tui::TuiOptions {
@@ -194,11 +255,13 @@ async fn default_command(global: &Global, input: &Input) -> anyhow::Result<i32> 
     }
     let requested = input.str("server");
     let cb = on_start;
-    let server = connection::resolve(
+    let resolved = connection::resolve(
         global,
         Args { server: requested.clone(), standalone: input.flag("standalone"), mismatch: Some(Mismatch::Replace), autostart: None, on_start: Some(&cb) },
     )
-    .await?;
+    .await;
+    stop_loading();
+    let server = resolved?;
     let mut opts = tui_options(input, &server, requested.is_some());
     opts.updater = Some(updater_hooks(global));
     let code = oc_tui::run(opts).await?;
