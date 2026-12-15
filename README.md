@@ -50,7 +50,7 @@ Instala tudo que falta (Git, Rustup, Build Tools C++), clona, compila, instala e
 `~\.local\bin`, põe no PATH do usuário e roda o smoke test. Depois é só abrir um terminal novo e digitar `tsurugi`:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/jaoohk/tsurugi/main/scripts/install-windows.ps1 | iex"
+powershell -ExecutionPolicy Bypass -NoExit -Command "$p = Join-Path $env:TEMP 'tsurugi-install.ps1'; irm https://raw.githubusercontent.com/jaoohk/tsurugi/main/scripts/install-windows.ps1 -OutFile $p; & $p"
 ```
 
 Já dentro do repo clonado: `powershell -ExecutionPolicy Bypass -File .\scripts\install-windows.ps1`.

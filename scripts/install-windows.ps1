@@ -10,8 +10,9 @@
   powershell -ExecutionPolicy Bypass -File .\scripts\install-windows.ps1
 
 .EXAMPLE
-  # From a bare machine (no clone yet):
-  powershell -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/jaoohk/tsurugi/main/scripts/install-windows.ps1 | iex"
+  # From a bare machine (no clone yet). Download-then-run on purpose: `irm | iex` on
+  # PowerShell 5.1 prints a cosmetic BOM error line ("?#requires...") with this file.
+  powershell -ExecutionPolicy Bypass -NoExit -Command "$p = Join-Path $env:TEMP 'tsurugi-install.ps1'; irm https://raw.githubusercontent.com/jaoohk/tsurugi/main/scripts/install-windows.ps1 -OutFile $p; & $p"
 
 .NOTES
   Repository: https://github.com/jaoohk/tsurugi (pass -RepoUrl to use a fork).
