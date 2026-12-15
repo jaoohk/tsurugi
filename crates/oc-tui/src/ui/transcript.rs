@@ -606,7 +606,8 @@ fn block_inner(ctx: &RCtx) -> usize {
 fn path_header(ctx: &RCtx, label: &str, path: &str, color: Rgba, spinner: bool) -> Vec<Seg> {
     let label = if spinner { format!("{} {}", ctx.spinner(), label.trim_start_matches("# ")) } else { label.to_string() };
     let max = ctx.width.saturating_sub(6 + sw(&label) + if spinner { 2 } else { 0 }).max(2);
-    vec![s(label, color), s(" ", color), s(locale::truncate_file_path(path, max), color)]
+    let lang = action_icons::language_color(&filetype(Some(path)), ctx.t());
+    vec![s(label, color), s(" ", color), s(locale::truncate_file_path(path, max), lang)]
 }
 
 fn str_of<'a>(v: &'a Value, k: &str) -> Option<&'a str> {
@@ -1116,7 +1117,8 @@ fn render_tool(ctx: &RCtx, msg: &Message, t: &ToolPart) -> Vec<SLine> {
         }
         "read" => {
             let path = str_of(&input, "path");
-            let mut label = format!("Read {}", path.map(|p| ctx.path(p)).unwrap_or_default());
+            let shown = path.map(|p| ctx.path(p)).unwrap_or_default();
+            let mut range = String::new();
             if input.get("offset").is_some() || input.get("limit").is_some() {
                 let off = num_of(&input, "offset").filter(|n| *n != 0.0).unwrap_or(1.0) as i64;
                 let end = if input.get("limit").is_some_and(|l| !l.is_null() && l.as_f64() != Some(0.0)) {
@@ -1124,14 +1126,20 @@ fn render_tool(ctx: &RCtx, msg: &Message, t: &ToolPart) -> Vec<SLine> {
                 } else {
                     String::new()
                 };
-                label.push_str(&format!(":{off}-{end}"));
+                range = format!(":{off}-{end}");
             }
-            let mut out = inline_tool(ctx, t, "→", "Reading file…", path.is_some(), status == "running", vec![s(label, th.text.muted)], None, None, None);
+            let lang = action_icons::language_color(&filetype(path), th);
+            let mut segs = vec![s("Read ", th.text.muted)];
+            if !shown.is_empty() {
+                segs.push(s(format!("{shown}{range}"), lang));
+            }
+            let mut out = inline_tool(ctx, t, "→", "Reading file…", path.is_some(), status == "running", segs, None, None, None);
             if status == "completed"
                 && let Some(loaded) = meta.get("loaded").and_then(|l| l.as_array())
             {
                 for p in loaded.iter().filter_map(|p| p.as_str()) {
-                    out.push(SLine::new(vec![pad(6), s(format!("↳ Loaded {}", ctx.path(p)), th.text.muted)]));
+                    let c = action_icons::language_color(&filetype(Some(p)), th);
+                    out.push(SLine::new(vec![pad(6), s(format!("↳ Loaded {}", ctx.path(p)), c)]));
                 }
             }
             out

@@ -92,12 +92,41 @@ pub fn glyph(icon: Icon, style: IconStyle) -> Option<&'static str> {
 /// The icon's color, from the theme's own tokens.
 pub fn color(icon: Icon, t: &Theme) -> Rgba {
     match icon {
-        Icon::Think | Icon::Plan => t.text.feedback.warning.base,
-        Icon::Search | Icon::Read => t.text.action.secondary.base,
-        Icon::Edit | Icon::Write | Icon::Error => t.text.action.primary.selected,
-        Icon::Run | Icon::Web => t.text.base,
+        Icon::Think => t.text.feedback.warning.base,
+        Icon::Plan => hue(t, "purple", 400),
+        Icon::Search => t.text.feedback.info.base,
+        Icon::Read => hue(t, "blue", 300),
+        Icon::Edit => t.text.action.primary.selected,
+        Icon::Write => t.text.feedback.success.base,
+        Icon::Run => hue(t, "orange", 400),
+        Icon::Web => hue(t, "purple", 300),
         Icon::Done => t.text.feedback.success.base,
+        Icon::Error => t.text.feedback.error.base,
         Icon::Generic => t.text.muted,
+    }
+}
+
+/// A vivid shade from the theme's hue scales; muted text when the hue is absent.
+fn hue(t: &Theme, name: &str, step: u32) -> Rgba {
+    let c = t.hue(name, step);
+    if c == Rgba::default() { t.text.muted } else { c }
+}
+
+/// The accent of a language (`filetype` name): Rust orange, Python green, and so on.
+pub fn language_color(language: &str, t: &Theme) -> Rgba {
+    match language {
+        "rust" => hue(t, "orange", 400),
+        "python" => hue(t, "green", 400),
+        "typescript" => hue(t, "blue", 400),
+        "javascript" | "go" => hue(t, "blue", 300),
+        "c" | "cpp" | "csharp" => hue(t, "purple", 400),
+        "bash" => hue(t, "green", 300),
+        "lua" | "php" => hue(t, "purple", 300),
+        "ruby" | "java" => hue(t, "red", 400),
+        "kotlin" => hue(t, "red", 300),
+        "html" | "vue" => hue(t, "orange", 300),
+        "json" => t.text.feedback.warning.base,
+        _ => t.text.muted,
     }
 }
 
@@ -152,6 +181,17 @@ mod tests {
         assert_eq!(IconStyle::parse(Some("ascii")), IconStyle::Ascii);
         assert_eq!(IconStyle::parse(Some("none")), IconStyle::None);
         assert_eq!(IconStyle::parse(Some("x")), IconStyle::Kanji);
+    }
+
+    #[test]
+    fn actions_and_languages_get_distinct_colors() {
+        let mut m = crate::theme::ThemeManager::new(None, crate::theme::Mode::Dark, None);
+        m.set_new_designs(true);
+        let t = m.current.clone();
+        assert_ne!(color(Icon::Run, &t), color(Icon::Think, &t));
+        assert_ne!(color(Icon::Think, &t), color(Icon::Read, &t));
+        assert_ne!(language_color("rust", &t), language_color("python", &t));
+        assert_ne!(language_color("rust", &t), t.text.muted);
     }
 
     #[test]
