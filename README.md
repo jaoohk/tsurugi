@@ -27,6 +27,18 @@ Linux, one-liner from a checkout (builds from source, installs to `~/.local/bin`
 ./scripts/install.sh
 ```
 
+### Windows — one command
+
+Installs every prerequisite (Git, Rustup, MSVC C++ build tools), clones or reuses
+the repo, builds release, installs `tsurugi.exe` to `~\.local\bin` and adds it to
+your user PATH. Afterwards: open a **new** terminal and type `tsurugi`.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\install-windows.ps1
+# bare machine, no clone yet:
+powershell -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/tsurugi-code/tsurugi/main/scripts/install-windows.ps1 | iex"
+```
+
 ## Use
 
 ```bash
