@@ -348,6 +348,8 @@ pub struct App {
     pub dialog_rect: Option<Rect>,
     pub render_rev: u64,
     pub update: update::UpdateUi,
+    /// Title of the jailbreak last written by Auto JB (shown next to its button).
+    pub auto_jb: Option<String>,
     pub tab_menu: Option<tabs::TabMenu>,
     pub rail_pref: u16,
     pub rail_scroll: u16,
@@ -530,6 +532,7 @@ impl App {
             dirty: true,
             redraw: false,
             update: Default::default(),
+            auto_jb: None,
             suspend_requested: false,
             editor_requested: false,
             dialog_rect: None,

@@ -440,6 +440,15 @@ impl App {
             let accent = if muted { t.text.muted } else { t.text.action.primary.selected };
             segs.push(pad(2));
             segs.push(Seg::new(jb, bold(fg(accent))).on_click(Click::Custom("jb.auto".into())));
+            // The chosen jailbreak's name, in whatever room the row has left.
+            if let Some(name) = &self.auto_jb {
+                let used: usize = segs.iter().map(|x| x.width()).sum();
+                let room = term_w.saturating_sub(used + 1 + 2);
+                if room >= 4 {
+                    segs.push(pad(1));
+                    segs.push(s(locale::truncate(name, room), t.text.muted));
+                }
+            }
         }
         segs
     }

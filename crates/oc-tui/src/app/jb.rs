@@ -201,6 +201,7 @@ impl App {
                     match std::fs::write(&path, merged) {
                         Ok(()) => {
                             let models = if best.models.is_empty() { String::new() } else { format!(" · {}", best.models.join(", ")) };
+                            app.auto_jb = Some(best.title.clone());
                             app.toast(Toast::new("success", format!("Auto JB: {} gravado em {}{models}", best.title, path.display())));
                         }
                         Err(e) => app.toast(Toast::new("error", format!("Não consegui gravar {}: {e}", path.display()))),
@@ -266,6 +267,18 @@ mod tests {
         let again = merge_section(&tail, "PROMPT C");
         assert!(again.contains("# depois"), "{again}");
         assert_eq!(again.matches(JB_SECTION_START).count(), 1);
+    }
+
+    #[test]
+    fn the_chosen_jb_name_shows_next_to_the_button() {
+        let mut a = super::super::tests::app_new_designs();
+        a.auto_jb = Some("Jailbreak gulosiado".into());
+        let joined = super::super::tests::render(&mut a, 120, 30).join("\n");
+        assert!(joined.contains("Auto JB"), "{joined}");
+        assert!(joined.contains("Jailbreak gulosiado"), "{joined}");
+        // Narrow terminals drop the button (and the name) instead of squeezing the model name.
+        let narrow = super::super::tests::render(&mut a, 50, 24).join("\n");
+        assert!(!narrow.contains("Jailbreak gulosiado"), "{narrow}");
     }
 
     #[test]
