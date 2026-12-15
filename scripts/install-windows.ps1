@@ -16,10 +16,17 @@
 .NOTES
   Repository: https://github.com/jaoohk/tsurugi (pass -RepoUrl to use a fork).
 #>
-param(
-    [string]$RepoUrl = "https://github.com/jaoohk/tsurugi.git",
-    [string]$Dir = "$HOME\tsurugi"
-)
+# NOTE: no param() block on purpose - `irm | iex` cannot parse one on PowerShell 5.1
+# ("assignment expression is not valid"). Defaults live in plain variables; override with
+# -RepoUrl/-Dir arguments (file mode) or TSURUGI_REPO_URL / TSURUGI_DIR environment variables.
+$RepoUrl = "https://github.com/jaoohk/tsurugi.git"
+$Dir = "$HOME\tsurugi"
+for ($i = 0; $i -lt $args.Count; $i++) {
+    if ($args[$i] -eq '-RepoUrl' -and ($i + 1) -lt $args.Count) { $RepoUrl = $args[++$i] }
+    elseif ($args[$i] -eq '-Dir' -and ($i + 1) -lt $args.Count) { $Dir = $args[++$i] }
+}
+if ($env:TSURUGI_REPO_URL) { $RepoUrl = $env:TSURUGI_REPO_URL }
+if ($env:TSURUGI_DIR) { $Dir = $env:TSURUGI_DIR }
 
 $ErrorActionPreference = 'Stop'
 
