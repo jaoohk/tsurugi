@@ -1,4 +1,4 @@
-#requires -Version 5.1
+﻿#requires -Version 5.1
 <#
 .SYNOPSIS
   One-command Windows setup for Tsurugi: installs every prerequisite (Git, Rustup,
@@ -29,7 +29,29 @@ function Refresh-Path {
     $env:Path = "$user;$machine;$HOME\.cargo\bin;$HOME\.local\bin"
 }
 
-function Step($msg) { Write-Host "`n==> $msg" -ForegroundColor Cyan }
+# Tsurugi console palette (truecolor ANSI): crimson / steel / muted / success / warning.
+$ESC = [char]27
+$C_CRIMSON = "$ESC[38;2;224;36;60m"
+$C_STEEL = "$ESC[38;2;159;176;198m"
+$C_MUTED = "$ESC[38;2;111;129;155m"
+$C_SUCCESS = "$ESC[38;2;90;215;160m"
+$C_WARN = "$ESC[38;2;232;180;76m"
+$C_RESET = "$ESC[0m"
+
+function Write-Banner {
+    Write-Host ""
+    Write-Host "  $C_CRIMSON████████████████████████████████████████$C_RESET"
+    Write-Host "  $C_CRIMSON$ESC[1mTSURUGI$C_RESET $C_STEEL— instalador · Windows$C_RESET"
+    Write-Host "  ${C_MUTED}for the sake of power and beauty$C_RESET"
+    Write-Host "  $C_CRIMSON████████████████████████████████████████$C_RESET"
+    Write-Host ""
+}
+
+function Step($msg) { Write-Host "`n$C_CRIMSON==>$C_RESET $msg" }
+
+function Write-Ok($msg) { Write-Host "  $C_SUCCESS✓$C_RESET $C_STEEL$msg$C_RESET" }
+
+function Write-Info($msg) { Write-Host "  $C_MUTED$msg$C_RESET" }
 
 function Test-VcTools {
     $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
@@ -44,7 +66,7 @@ function Install-WithWinget($id, $name, $override) {
     if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
         throw "$name not found and winget is unavailable. Install it from https://apps.microsoft.com/detail/9NBLGGH4NNS1 or install $name manually, then re-run this script."
     }
-    Write-Host "Installing $name via winget (may prompt for elevation)..."
+    Write-Info "instalando $name via winget (pode pedir elevação)..."
     $args = @('install', '--id', $id, '-e', '--accept-package-agreements', '--accept-source-agreements')
     if ($override) { $args += @('--override', $override) }
     & winget @args
@@ -53,16 +75,17 @@ function Install-WithWinget($id, $name, $override) {
 }
 
 Refresh-Path
+Write-Banner
 
 # 1. Git (needed to fetch the repo; also used by tsurugi itself)
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
-    Step 'Git not found - installing'
+    Step 'git não encontrado — instalando'
     Install-WithWinget 'Git.Git' 'Git' $null
-} else { Write-Host 'git: ok' }
+} else { Write-Ok 'git encontrado' }
 
 # 2. MSVC build tools (linker for Rust MSVC toolchain)
 if (-not (Test-VcTools)) {
-    Step 'Visual Studio C++ build tools not found - installing (this is the big one, ~several GB)'
+    Step 'Build Tools do Visual Studio (C++) não encontradas — instalando (é o passo grande, alguns GB)'
     try {
         Install-WithWinget 'Microsoft.VisualStudio.2022.BuildTools' 'Visual Studio Build Tools' '--passive --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended'
     } catch {
@@ -70,17 +93,17 @@ if (-not (Test-VcTools)) {
         Write-Host 'Install manually: https://visualstudio.microsoft.com/downloads/ - "Build Tools for Visual Studio 2022", tick "Desktop development with C++", then re-run this script.' -ForegroundColor Yellow
         exit 1
     }
-} else { Write-Host 'MSVC build tools: ok' }
+} else { Write-Ok 'Visual Studio C++ build tools: ok' }
 
 # 3. Rustup (stable MSVC toolchain)
 if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) {
-    Step 'Rust not found - installing via rustup'
+    Step 'Rust não encontrado — instalando via rustup'
     $init = Join-Path $env:TEMP 'rustup-init.exe'
     Invoke-WebRequest 'https://win.rustup.rs/x86_64/rustup-init.exe' -OutFile $init
     & $init -y --default-toolchain stable-x86_64-pc-windows-msvc
     Remove-Item $init -Force -ErrorAction SilentlyContinue
     Refresh-Path
-} else { Write-Host 'cargo: ok' }
+} else { Write-Ok 'cargo (Rust) encontrado' }
 
 # 4. Locate or clone the repo
 $repoRoot = $null
@@ -91,15 +114,16 @@ if ($scriptPath) {
 }
 if (-not $repoRoot -and (Test-Path (Join-Path $Dir 'Cargo.toml'))) { $repoRoot = $Dir }
 if (-not $repoRoot) {
-    Step "Cloning $RepoUrl -> $Dir"
-    & git clone $RepoUrl $Dir
+    Step "clonando tsurugi -> $Dir"
+    & git clone --quiet $RepoUrl $Dir
     if ($LASTEXITCODE -ne 0) { throw "git clone failed (exit $LASTEXITCODE)" }
     $repoRoot = $Dir
+    Write-Ok 'repositório clonado'
 }
-Write-Host "repo: $repoRoot"
+Write-Info "repo: $repoRoot"
 
 # 5. Build release
-Step 'Building tsurugi (release, first time takes a while)'
+Step 'compilando tsurugi (release) — a primeira vez leva alguns minutos, não fecha a janela'
 Push-Location $repoRoot
 try {
     & cargo build --release -p tsurugi
@@ -107,21 +131,25 @@ try {
 } finally { Pop-Location }
 
 # 6. Install to ~/.local/bin and make sure it is on the user PATH
-Step 'Installing to $HOME\.local\bin'
+Step 'instalando em ~\.local\bin e ajustando o PATH'
 $binDir = Join-Path $HOME '.local\bin'
 New-Item -ItemType Directory -Force $binDir | Out-Null
 Copy-Item (Join-Path $repoRoot 'target\release\tsurugi.exe') (Join-Path $binDir 'tsurugi.exe') -Force
 $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
 if (($userPath -split ';') -notcontains $binDir) {
     [Environment]::SetEnvironmentVariable('Path', ($userPath.TrimEnd(';') + ';' + $binDir), 'User')
-    Write-Host "added $binDir to your user PATH"
+    Write-Ok "PATH atualizado ($binDir)"
 }
 
 # 7. Smoke test in THIS session's refreshed PATH
 Refresh-Path
-Step 'Smoke test'
+Step 'teste rápido'
 & tsurugi --version
+Write-Ok 'tsurugi respondeu'
 
-Write-Host "`nPronto.`nAbre um terminal NOVO (PowerShell ou Windows Terminal) e digita:`n" -ForegroundColor Green
-Write-Host '    tsurugi' -ForegroundColor Green
-Write-Host "`nDentro da TUI, o primeiro login e com /connect (provider + API key/OAuth)."
+Write-Host ""
+Write-Host "  $C_CRIMSON████████████████████████████████████████$C_RESET"
+Write-Host "  $C_SUCCESS✓$C_RESET Pronto! Abre um terminal NOVO (PowerShell ou Windows Terminal) e digita:"
+Write-Host "      $ESC[1mtsurugi$C_RESET"
+Write-Host "  ${C_MUTED}Dentro da TUI, o primeiro login é com /connect (provider + API key/OAuth).$C_RESET"
+Write-Host "  $C_CRIMSON████████████████████████████████████████$C_RESET"
