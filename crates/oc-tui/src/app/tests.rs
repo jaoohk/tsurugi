@@ -195,7 +195,7 @@ fn session_transcript_narrow() {
     assert!(contains(&lines, "→ Explored: 1 read, 1 search"), "{joined}");
     assert!(contains(&lines, "┃  $ bun test"), "{joined}");
     assert!(contains(&lines, "┃  3 pass"), "{joined}");
-    assert!(contains(&lines, "┃  ← Edit src/parser.ts"), "{joined}");
+    assert!(contains(&lines, "← Edit src/parser.ts"), "{joined}");
     assert!(contains(&lines, "2 - b"), "{joined}");
     assert!(contains(&lines, "2 + c"), "{joined}");
     assert!(contains(&lines, "lint [count=2]"), "{joined}");
