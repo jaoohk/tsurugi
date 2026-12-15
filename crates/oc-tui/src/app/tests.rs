@@ -191,7 +191,7 @@ fn session_transcript_narrow() {
     let joined = lines.join("\n");
     assert!(contains(&lines, "┃  Fix the bug in parser.ts"), "{joined}");
     assert!(contains(&lines, " file  src/parser.ts"), "{joined}");
-    assert!(contains(&lines, "+ Thought: Inspecting parser · 2.4s"), "{joined}");
+    assert!(contains(&lines, "Thought: Inspecting parser · 2.4s"), "{joined}");
     assert!(contains(&lines, "→ Explored: 1 read, 1 search"), "{joined}");
     assert!(contains(&lines, "┃  $ bun test"), "{joined}");
     assert!(contains(&lines, "┃  3 pass"), "{joined}");

@@ -1149,7 +1149,10 @@ fn render_tool(ctx: &RCtx, msg: &Message, t: &ToolPart) -> Vec<SLine> {
                     }
                 }
                 body.extend(diagnostics(ctx, &meta, path.unwrap_or("")));
-                let header = path_header(ctx, "# Wrote", &ctx.path(path.unwrap_or("")), th.text.muted, false);
+                let mut header = path_header(ctx, "# Wrote", &ctx.path(path.unwrap_or("")), th.text.muted, false);
+                if let Some(i) = action_icons::icon_seg(Icon::Write, IconStyle::from_config(ctx.config), th) {
+                    header.insert(0, i);
+                }
                 block(ctx, header, body, tool_error(t).map(|e| (e, th.text.feedback.error.base)), None)
             } else {
                 inline_tool(ctx, t, "←", "Preparing write…", path.is_some(), false, vec![s(format!("Write {}", ctx.path(path.unwrap_or(""))), th.text.muted)], None, None, None)
@@ -1164,7 +1167,11 @@ fn render_tool(ctx: &RCtx, msg: &Message, t: &ToolPart) -> Vec<SLine> {
             if let Some(f) = files.first() {
                 let mut body = diff_body(ctx, &f.patch, &f.path);
                 body.extend(diagnostics(ctx, &meta, str_of(&input, "path").unwrap_or("")));
-                block(ctx, path_header(ctx, "← Edit", &ctx.path(path.as_deref().unwrap_or("")), hc, false), body, err, None)
+                let mut header = path_header(ctx, "← Edit", &ctx.path(path.as_deref().unwrap_or("")), hc, false);
+                if let Some(i) = action_icons::icon_seg(Icon::Edit, IconStyle::from_config(ctx.config), th) {
+                    header.insert(0, i);
+                }
+                block(ctx, header, body, err, None)
             } else {
                 let spinner = status == "streaming";
                 let header = match str_of(&input, "path") {
@@ -2078,7 +2085,12 @@ fn group_lines(ctx: &RCtx, kind: GroupKind, children: &[Node], completed: bool, 
             if !completed && !expanded {
                 return out;
             }
-            out.extend(inline_row(ctx, if expanded { "-" } else { "+" }, color, completed, false, false, !completed, &pending_label, vec![s(label, color)], None, None, click));
+            let style = IconStyle::from_config(ctx.config);
+            let icon_segs = match action_icons::icon_seg(Icon::Think, style, th) {
+                Some(i) => vec![i],
+                None => vec![Seg::new(format!("{:<2}", if expanded { "-" } else { "+" }), fg(color))],
+            };
+            out.extend(inline_row_with(ctx, icon_segs, color, completed, false, false, !completed, &pending_label, vec![s(label, color)], None, None, click));
             if expanded {
                 out.extend(render_children("thought"));
             }
