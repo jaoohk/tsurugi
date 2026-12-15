@@ -516,7 +516,14 @@ fn inline_row_with(
     } else if complete || failed {
         head = icon;
         head.extend(label.into_iter().map(|s| {
-            let mut st = s.style.fg(if failed { err_c.tui() } else { color.tui() });
+            // An explicit fg wins over the row color: action icons carry their own.
+            let mut st = if failed {
+                s.style.fg(err_c.tui())
+            } else if s.style.fg.is_some() {
+                s.style
+            } else {
+                s.style.fg(color.tui())
+            };
             if denied {
                 st = st.add_modifier(Modifier::CROSSED_OUT);
             }
@@ -524,6 +531,7 @@ fn inline_row_with(
         }));
     } else {
         head = vec![Seg::new(format!("{} {pending}", ctx.spinner()), fg(color))];
+        head.extend(label.into_iter().map(|s| Seg::new(s.text, if s.style.fg.is_some() { s.style } else { s.style.fg(color.tui()) })));
     }
     if let Some(st) = status {
         head.push(Seg::new(" ", Style::default()));
@@ -2171,9 +2179,10 @@ fn group_lines(ctx: &RCtx, kind: GroupKind, children: &[Node], completed: bool, 
             }
         }
         GroupKind::Activity => {
-            let (label, active) = activity_summary(ctx, &entries, pending, completed);
+            let (label, segs, active) = activity_summary(ctx, &entries, pending, completed);
             if !label.is_empty() {
-                out.extend(inline_row(ctx, if expanded { "−" } else { "+" }, th.text.muted, true, false, false, !expanded && active, &label, vec![s(label.clone(), th.text.muted)], None, None, click));
+                let marker = Seg::new(format!("{:<2}", if expanded { "−" } else { "+" }), fg(th.text.muted));
+                out.extend(inline_row_with(ctx, vec![marker], th.text.muted, true, false, false, !expanded && active, &label, segs, None, None, click));
                 if expanded {
                     let mut first = true;
                     for n in children {
@@ -2210,7 +2219,7 @@ pub fn reasoning_title(text: &str) -> Option<String> {
     re.captures(text.trim()).map(|c| c[1].trim().to_string())
 }
 
-fn activity_summary(ctx: &RCtx, entries: &[&Entry], pending: &[PartRef], closed: bool) -> (String, bool) {
+fn activity_summary(ctx: &RCtx, entries: &[&Entry], pending: &[PartRef], closed: bool) -> (String, Vec<Seg>, bool) {
     let mut counts = [0usize; 6]; // command, edit, thought, read, tool, instruction
     let mut files: HashSet<String> = HashSet::new();
     let mut active_label: Option<String> = None;
@@ -2287,21 +2296,36 @@ fn activity_summary(ctx: &RCtx, entries: &[&Entry], pending: &[PartRef], closed:
     }
     counts[5] = files.len();
     let names = ["command", "edit", "thought", "read", "tool", "instruction"];
-    // The group stays readable while closed: each count carries its action's kanji.
+    // The group stays readable while closed: each count carries its action's kanji,
+    // in the same color the standalone action rows use.
     let icons = [Icon::Run, Icon::Edit, Icon::Think, Icon::Read, Icon::Generic, Icon::Plan];
     let style = IconStyle::from_config(ctx.config);
-    let label: Vec<String> = counts
-        .iter()
-        .zip(names)
-        .zip(icons)
-        .filter(|((c, _), _)| **c > 0)
-        .map(|((c, n), ic)| {
-            let g = action_icons::glyph(ic, style).map(|g| format!("{g} ")).unwrap_or_default();
-            format!("{g}{c} {n}{}", if *c == 1 { "" } else { "s" })
-        })
-        .collect();
-    let label = label.join(", ");
-    (if label.is_empty() { active_label.unwrap_or_default() } else { label }, active)
+    let th = ctx.t();
+    let mut label = String::new();
+    let mut segs: Vec<Seg> = Vec::new();
+    for ((c, n), ic) in counts.iter().zip(names).zip(icons) {
+        if *c == 0 {
+            continue;
+        }
+        if !label.is_empty() {
+            label.push_str(", ");
+            segs.push(s(", ", th.text.muted));
+        }
+        if let Some(g) = action_icons::glyph(ic, style) {
+            label.push_str(g);
+            label.push(' ');
+            let st = ratatui::style::Style::default().fg(action_icons::color(ic, th).tui()).add_modifier(Modifier::BOLD);
+            segs.push(Seg::new(format!("{g} "), st));
+        }
+        let word = format!("{c} {n}{}", if *c == 1 { "" } else { "s" });
+        label.push_str(&word);
+        segs.push(s(word, th.text.muted));
+    }
+    if label.is_empty() {
+        (active_label.unwrap_or_default(), segs, active)
+    } else {
+        (label, segs, active)
+    }
 }
 
 fn render_turn_usage(ctx: &RCtx, ids: &[String]) -> Vec<SLine> {
