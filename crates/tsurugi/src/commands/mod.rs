@@ -122,8 +122,8 @@ async fn serve(global: &Global, input: &Input) -> anyhow::Result<i32> {
 fn on_start(reason: service::StartReason, previous: Option<&str>) {
     tracing::info!(reason = reason.as_str(), previousVersion = previous.unwrap_or(""), "background service starting");
     write_stderr(match reason {
-        service::StartReason::VersionMismatch => "Restarting background server (version mismatch)...\n",
-        service::StartReason::Missing => "Starting background server...\n",
+        service::StartReason::VersionMismatch => "剣 Restarting background server (version mismatch)...\n",
+        service::StartReason::Missing => "剣 Starting background server...\n",
     });
 }
 
