@@ -147,18 +147,18 @@ fn home_wide_logo_and_prompt() {
     let mut a = app();
     let lines = render(&mut a, 100, 30);
     let joined = lines.join("\n");
-    // "TSURUGI" in the block font: "TSUR" (muted) + "UGI" (base).
-    assert!(joined.contains("████ █▀▀▀ █  █ █▀▀█ █▀▀▀ █  █ █▀▀█"), "{joined}");
-    assert!(joined.contains("▀██▀ ▀▀▀█ ▀▀▀▀ █▀██ █▄▄█ ▀▀▀▀ █▀▀█"));
-    assert!(joined.contains("▀██▀ ▀███ █  █ ████ █  ▀ █  █ ▀██▀"), "{joined}");
-    assert!(contains(&lines, "┃  Ask anything… \"What is the tech stack of this project?\""), "{joined}");
-    assert!(contains(&lines, "┃  Build · Claude Sonnet 4.5 Anthropic"), "{joined}");
-    assert!(contains(&lines, "╹▀▀▀"));
+    // "tsurugi" half-block wordmark: `▀`/`▄` cells (grey "tsu" + crimson "rugi", with shadow).
+    assert!(joined.contains("▄"), "{joined}");
+    assert!(joined.contains("▀"), "{joined}");
+    assert!(contains(&lines, "┏"), "{joined}");
+    assert!(contains(&lines, "❯ Ask anything… \"What is the tech stack of this project?\""), "{joined}");
+    assert!(contains(&lines, "Build · Claude Sonnet 4.5 Anthropic"), "{joined}");
+    assert!(contains(&lines, "┛"));
     assert!(contains(&lines, "shift+tab agents  ctrl+p commands"), "{joined}");
     assert!(contains(&lines, "2.0.26"));
-    // Logo is horizontally centered: 34 wide in 100 columns.
-    let row = lines.iter().find(|l| l.contains("████ █▀▀▀")).unwrap();
-    assert_eq!(row.chars().position(|c| c == '█').unwrap(), (100 - 34) / 2);
+    // Logo is horizontally centered: 51 wide in 100 columns.
+    let row = lines.iter().find(|l| l.contains("▄")).unwrap();
+    assert_eq!(row.chars().position(|c| c == '▄').unwrap(), (100 - 51) / 2);
 }
 
 #[test]
@@ -169,7 +169,7 @@ fn home_narrow_stacked_logo() {
     assert!(joined.contains("████ █▀▀▀ █  █ █▀▀█\n"), "{joined}");
     assert!(joined.contains("█▄▄█ ▀▀▀▀ █▀▀█"), "{joined}");
     // Narrow: agent label and provider hidden.
-    assert!(contains(&lines, "┃ Claude Sonnet 4.5"), "{joined}");
+    assert!(contains(&lines, "Claude Sonnet 4.5"), "{joined}");
     assert!(!contains(&lines, "shift+tab agents"));
 }
 

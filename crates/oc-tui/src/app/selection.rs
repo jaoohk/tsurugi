@@ -91,14 +91,14 @@ impl App {
         if r.width == 0 || r.height == 0 || self.editor.is_empty() {
             return None;
         }
-        let padx = if self.size.0 < 44 { 1 } else { 2 };
-        let inner = (r.width as usize).saturating_sub(1 + padx * 2).max(1);
+        let right_pad = if self.size.0 < 44 { 1 } else { 2 };
+        let inner = (r.width as usize).saturating_sub(4 + right_pad).max(1);
         let max_h = 6.max(self.size.1 as usize / 3);
         let rows = self.editor.layout(inner).len();
         let (crow, _) = self.editor.cursor_pos(inner);
         let start = (crow + 1).saturating_sub(max_h).min(rows.saturating_sub(1));
         let shown = rows.saturating_sub(start).min(max_h).min((r.height as usize).saturating_sub(1));
-        Some((r.x + 1 + padx as u16, r.y + 1, inner, start, shown))
+        Some((r.x + 4, r.y + 1, inner, start, shown))
     }
 
     /// The selection as a byte range of the prompt's text, when it lies wholly within the prompt's text area

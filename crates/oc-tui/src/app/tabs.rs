@@ -231,8 +231,8 @@ impl App {
             self.strip_shimmer.clear();
             return area;
         }
-        self.draw_strip(buf, Rect::new(area.x, area.y, area.width, 1), t, delta);
-        Rect::new(area.x, area.y + 1, area.width, area.height - 1)
+        self.draw_strip(buf, Rect::new(area.x, area.y, area.width, 2), t, delta);
+        Rect::new(area.x, area.y + 2, area.width, area.height - 2)
     }
 
     fn draw_strip(&mut self, buf: &mut Buffer, area: Rect, t: &Theme, delta: f64) {
@@ -262,8 +262,10 @@ impl App {
             let i = start + k;
             let (id, title) = &items[i];
             let selected = i == active;
-            let bgc = if selected { t.dec(t.background.raised.base) } else { t.background.base };
-            let fgc = if selected { t.text.base } else { t.text.muted };
+            let bgc = t.background.base;
+            // Steel for the sentinel "+ New session" tab; active tabs carry a crimson
+            // underline instead of a raised background.
+            let fgc = if id.is_none() { t.text.action.secondary.base } else if selected { t.text.base } else { t.text.muted };
             let rect = Rect::new(x, area.y, *wdt as u16, 1);
             fill(buf, rect, bgc.tui());
             let (label, mut num_c) = self.tab_indicator(t, id.as_deref(), i, bgc, selected);
@@ -280,7 +282,7 @@ impl App {
             put(buf, x, area.y, &ind, fg(num_c), *wdt);
             let tw = wdt.saturating_sub(1 + num_w);
             let mut st = fg(fgc);
-            if selected {
+            if selected && id.is_some() {
                 st = st.add_modifier(Modifier::BOLD);
             }
             // A title being generated is dimmed instead of shimmering when animations are off.
@@ -305,6 +307,10 @@ impl App {
             if let Some(id) = id.as_deref() {
                 self.tab_title_shimmer(buf, false, id, x + (num_w + 1) as u16, area.y, tw, bgc, delta);
             }
+            if selected && id.is_some() {
+                // Crimson rule under the active tab (the fallback for colored underlines).
+                put(buf, x, area.y + 1, &"─".repeat(*wdt), fg(t.text.action.primary.selected), *wdt);
+            }
             self.tab_hits.push((rect, id.clone()));
             x += *wdt as u16;
         }
@@ -315,7 +321,7 @@ impl App {
             x += sw(&m) as u16;
         }
         if show_plus {
-            put(buf, x, area.y, " + ", fg(t.text.muted), 3);
+            put(buf, x, area.y, " + ", fg(t.text.action.secondary.base), 3);
             self.tab_hits.push((Rect::new(x, area.y, 3, 1), None));
         }
     }

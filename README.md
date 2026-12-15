@@ -1,9 +1,9 @@
 <p align="center">
-  <img src="assets/readme/hero.svg" alt="Tsurugi — katana sobre mármore rosa" width="100%">
+  <img src="assets/readme/banner.svg" alt="Tsurugi — wordmark tsurugi e katana" width="100%">
 </p>
 
 <p align="center">
-  <img src="assets/readme/mark.svg" alt="Marca Tsurugi" width="96">
+  <img src="assets/readme/icon.svg" alt="Ícone Tsurugi" width="96">
 </p>
 
 <h1 align="center">Tsurugi 剣</h1>
@@ -12,10 +12,10 @@
 
 <p align="center">
   <a href="https://github.com/jaoohk/tsurugi/actions/workflows/build.yml"><img src="https://github.com/jaoohk/tsurugi/actions/workflows/build.yml/badge.svg" alt="CI"></a>
-  <a href="https://github.com/jaoohk/tsurugi/releases"><img src="https://img.shields.io/github/v/release/jaoohk/tsurugi?sort=semver&amp;label=release&amp;color=ff6f9f" alt="Release"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/jaoohk/tsurugi?color=ff6f9f" alt="License: MIT"></a>
+  <a href="https://github.com/jaoohk/tsurugi/releases"><img src="https://img.shields.io/github/v/release/jaoohk/tsurugi?sort=semver&amp;label=release&amp;color=e0243c" alt="Release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/jaoohk/tsurugi?color=e0243c" alt="License: MIT"></a>
   <img src="https://img.shields.io/badge/platform-Linux%20%C2%B7%20Windows%20%C2%B7%20macOS-251621" alt="Linux · Windows · macOS">
-  <img src="https://img.shields.io/badge/100%25%20Rust-100610" alt="100% Rust">
+  <img src="https://img.shields.io/badge/100%25%20Rust-0b1220" alt="100% Rust">
 </p>
 
 Agente de codificação **no terminal**: um fork Rust do [opencode](https://github.com/anomalyco/opencode) v2
@@ -74,12 +74,13 @@ Primeiro login dentro da TUI: `/connect` → provider → API key/OAuth. Depois 
 
 <p align="center"><img src="assets/readme/palette.svg" alt="Paleta Ryoku do Tsurugi" width="100%"></p>
 
-O tema padrão é o **`tsurugi`**: mármore escuro com veios rosa sobre ameixa profunda (`#100610`),
-acentos rose (`#ff6f9f`), keywords violeta (`#d28cff`), strings jade e funções pêssego —
-o clima *Pink* do Ryoku traduzido pro terminal, com variantes dark **e** light.
+O tema padrão é o **`tsurugi`**: fundo azul-petróleo profundo (`#0b1220`), painel `#111b2e`,
+borda `#26344d`, texto `#f3f6f8` e muted `#6f819b` — o carmesim `#e0243c` como cor de destaque
+como destaque (Build, colchetes da caixa, aba ativa) e o steel `#9fb0c6` no modelo/provedor.
 Os temas upstream `opencode` e `opencode-classic` continuam selecionáveis (`/themes` na TUI
 ou `"theme"` em `~/.config/opencode/cli.json`). Arquivo-fonte: `assets/themes/v2/tsurugi.json`.
-O wordmark do terminal é `TSURUGI` em bloco, com `剣` em larguras pequenas.
+O wordmark do terminal é `tsurugi` em blocos de pixel — "tsu" cinza, "rugi" carmesim, com sombra —
+e `剣` em larguras pequenas.
 
 ## 05 // Dados — leia antes de rodar
 
