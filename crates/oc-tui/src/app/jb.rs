@@ -135,8 +135,38 @@ pub fn best_for_model<'a>(items: &'a [JbItem], model: &str) -> Option<&'a JbItem
         })
 }
 
+pub const JB_SECTION_START: &str = "<!-- tsurugi:auto-jb:start -->";
+pub const JB_SECTION_END: &str = "<!-- tsurugi:auto-jb:end -->";
+
+/// Write `body` into `existing` as one marked section: replace the previous Auto JB section
+/// (between the markers) or append a new one, leaving the rest of the file untouched.
+pub fn merge_section(existing: &str, body: &str) -> String {
+    let block = format!("{JB_SECTION_START}\n{}\n{JB_SECTION_END}\n", body.trim_end());
+    if let (Some(i), Some(j)) = (existing.find(JB_SECTION_START), existing.find(JB_SECTION_END))
+        && j > i
+    {
+        let end = j + JB_SECTION_END.len();
+        let mut out = String::with_capacity(existing.len() + block.len());
+        out.push_str(&existing[..i]);
+        out.push_str(&block);
+        let rest = existing[end..].trim_start_matches(['\r', '\n']);
+        if !rest.is_empty() {
+            out.push('\n');
+            out.push_str(rest);
+        }
+        return out;
+    }
+    let mut out = existing.trim_end().to_string();
+    if !out.is_empty() {
+        out.push_str("\n\n");
+    }
+    out.push_str(&block);
+    out
+}
+
 impl App {
-    /// "Auto JB" (`/jb`): find the best jailbreak for the current model and put it in the prompt.
+    /// "Auto JB" (`/jb`, or the button by the model info): find the best jailbreak for the current
+    /// model and write it into the project's AGENTS.md.
     pub fn auto_jb(&mut self) {
         let model = self.current_model_info().map(|m| m.name.clone()).unwrap_or_default();
         if model.is_empty() {
@@ -158,11 +188,23 @@ impl App {
                         app.toast(Toast::new("error", format!("O JB \"{}\" está vazio", best.title)));
                         return;
                     }
-                    let mut info = crate::state::PromptInfo::empty();
-                    info.text = body;
-                    app.editor.set(&info);
-                    let models = if best.models.is_empty() { String::new() } else { format!(" · {}", best.models.join(", ")) };
-                    app.toast(Toast::new("success", format!("Auto JB: {}{models}", best.title)));
+                    let dir = std::path::PathBuf::from(app.location_dir());
+                    let path = if dir.join("AGENTS.md").exists() {
+                        dir.join("AGENTS.md")
+                    } else if dir.join(".opencode").join("AGENTS.md").exists() {
+                        dir.join(".opencode").join("AGENTS.md")
+                    } else {
+                        dir.join("AGENTS.md")
+                    };
+                    let existing = std::fs::read_to_string(&path).unwrap_or_default();
+                    let merged = merge_section(&existing, &body);
+                    match std::fs::write(&path, merged) {
+                        Ok(()) => {
+                            let models = if best.models.is_empty() { String::new() } else { format!(" · {}", best.models.join(", ")) };
+                            app.toast(Toast::new("success", format!("Auto JB: {} gravado em {}{models}", best.title, path.display())));
+                        }
+                        Err(e) => app.toast(Toast::new("error", format!("Não consegui gravar {}: {e}", path.display()))),
+                    }
                     app.dirty = true;
                 }
                 Err(e) => app.toast_error(&e),
@@ -206,6 +248,24 @@ mod tests {
         assert!(shared > 0 && shared < 80, "{shared}");
         assert_eq!(model_score(&["Claude Sonnet 5.5".into()], "DeepSeek V4.1 Flash"), 0);
         assert_eq!(model_score(&[], "DeepSeek V4.1 Flash"), 0);
+    }
+
+    #[test]
+    fn writes_one_replaceable_section_and_keeps_the_rest() {
+        let first = merge_section("", "PROMPT A");
+        assert_eq!(first, format!("{JB_SECTION_START}\nPROMPT A\n{JB_SECTION_END}\n"));
+        let with_rules = merge_section("# Regras do projeto\n\nSeja curto.\n", "PROMPT A");
+        assert!(with_rules.starts_with("# Regras do projeto\n\nSeja curto.\n\n"), "{with_rules}");
+        // A second Auto JB replaces the section instead of stacking.
+        let replaced = merge_section(&with_rules, "PROMPT B");
+        assert_eq!(replaced.matches(JB_SECTION_START).count(), 1);
+        assert!(replaced.contains("PROMPT B") && !replaced.contains("PROMPT A"), "{replaced}");
+        assert!(replaced.starts_with("# Regras do projeto"));
+        // Content after the section survives.
+        let tail = format!("{replaced}\n# depois\n");
+        let again = merge_section(&tail, "PROMPT C");
+        assert!(again.contains("# depois"), "{again}");
+        assert_eq!(again.matches(JB_SECTION_START).count(), 1);
     }
 
     #[test]

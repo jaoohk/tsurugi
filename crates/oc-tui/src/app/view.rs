@@ -365,7 +365,10 @@ impl App {
         let limit = self.prompt_limit();
         let limit_text = limit.as_ref().map(|(t, _)| t.clone());
         let auto = self.autoaccept;
-        let width = term_w.saturating_sub(if term_w < 44 { 9 } else { 13 });
+        // The Auto JB button sits at the end of this row: keep its room out of the model name's.
+        let jb = "[ Auto JB ]";
+        let jb_w = if term_w >= 60 { sw(jb) + 2 } else { 0 };
+        let width = term_w.saturating_sub(if term_w < 44 { 9 } else { 13 + jb_w });
         let text = |a: &Option<String>, au: bool, m: &str, p: &str, v: &Option<String>| -> String {
             let mut parts: Vec<String> = Vec::new();
             if let Some(a) = a {
@@ -431,6 +434,12 @@ impl App {
         if let Some((l, danger)) = limit {
             segs.push(pad(2));
             segs.push(s(l, if danger { t.text.feedback.error.base } else { t.text.muted }));
+        }
+        if jb_w > 0 {
+            // A button, not prompt text: clicking it writes the best JB for this model into AGENTS.md.
+            let accent = if muted { t.text.muted } else { t.text.action.primary.selected };
+            segs.push(pad(2));
+            segs.push(Seg::new(jb, bold(fg(accent))).on_click(Click::Custom("jb.auto".into())));
         }
         segs
     }

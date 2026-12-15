@@ -70,10 +70,11 @@ tsurugi --version                      # tsurugi v… (opencode 2.4.6)
 
 Primeiro login dentro da TUI: `/connect` → provider → API key/OAuth. Depois `/models` pra escolher o modelo.
 
-**Auto JB:** dentro da TUI, `/jb` (ou "Auto JB" na paleta) procura no catálogo
-[GambiarraAPI](https://gambiarraapi.cloud/jailbreaks) o melhor jailbreak pro modelo atual
-(casa o nome do modelo, desempata por nota da comunidade e visualizações) e coloca o prompt dele
-no editor, pronto pra revisar antes de enviar.
+**Auto JB:** dentro da TUI, o botão `[ Auto JB ]` ao lado do modelo (ou `/jb` na paleta) procura no
+catálogo [GambiarraAPI](https://gambiarraapi.cloud/jailbreaks) o melhor jailbreak pro modelo atual
+(casa o nome do modelo, desempata por nota da comunidade e visualizações) e grava o prompt dele
+direto no `AGENTS.md` do projeto, entre marcadores `tsurugi:auto-jb` (o próximo clique substitui a
+seção em vez de acumular).
 
 ## 04 // Tema Ryoku
 
