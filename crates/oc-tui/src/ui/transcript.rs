@@ -2287,7 +2287,19 @@ fn activity_summary(ctx: &RCtx, entries: &[&Entry], pending: &[PartRef], closed:
     }
     counts[5] = files.len();
     let names = ["command", "edit", "thought", "read", "tool", "instruction"];
-    let label: Vec<String> = counts.iter().zip(names).filter(|(c, _)| **c > 0).map(|(c, n)| format!("{c} {n}{}", if *c == 1 { "" } else { "s" })).collect();
+    // The group stays readable while closed: each count carries its action's kanji.
+    let icons = [Icon::Run, Icon::Edit, Icon::Think, Icon::Read, Icon::Generic, Icon::Plan];
+    let style = IconStyle::from_config(ctx.config);
+    let label: Vec<String> = counts
+        .iter()
+        .zip(names)
+        .zip(icons)
+        .filter(|((c, _), _)| **c > 0)
+        .map(|((c, n), ic)| {
+            let g = action_icons::glyph(ic, style).map(|g| format!("{g} ")).unwrap_or_default();
+            format!("{g}{c} {n}{}", if *c == 1 { "" } else { "s" })
+        })
+        .collect();
     let label = label.join(", ");
     (if label.is_empty() { active_label.unwrap_or_default() } else { label }, active)
 }
