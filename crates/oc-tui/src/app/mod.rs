@@ -438,7 +438,7 @@ impl App {
             _ => Mode::Dark,
         };
         let lock = Mode::parse(config.theme_mode());
-        let mut themes = ThemeManager::new(config.theme_name(), mode, lock);
+        let mut themes = ThemeManager::new(Some(crate::theme::initial_theme(config.theme_name())), mode, lock);
         themes.set_new_designs(config.new_designs());
         let syntax = SyntaxStyle::from_theme(&themes.current);
         let thinking_syntax = SyntaxStyle::muted(&themes.current);

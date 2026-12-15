@@ -70,6 +70,16 @@ pub const CLASSIC_THEME: &str = "opencode-classic";
 
 pub const DEFAULT_THEME: &str = "tsurugi";
 
+/// The theme a fresh app starts with. The shared drop-in config often carries upstream's explicit
+/// `"opencode"` name; that is upstream's default, not a choice made inside tsurugi, so it maps to
+/// the fork default. Any other configured name is honored as-is.
+pub fn initial_theme(requested: Option<&str>) -> &str {
+    match requested {
+        Some("opencode") | None => DEFAULT_THEME,
+        Some(other) => other,
+    }
+}
+
 /// Terminal palette as reported by OSC 4/10/11 queries.
 #[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct TerminalColors {
@@ -619,6 +629,13 @@ mod tests {
         let light = opencode(Mode::Light);
         assert_eq!(light.hue("neutral", 500).hex(), "#e6e6e6");
         assert_eq!(light.hue("neutral", 600).hex(), "#eeeeee");
+    }
+
+    #[test]
+    fn initial_theme_treats_upstream_opencode_as_the_fork_default() {
+        assert_eq!(initial_theme(None), "tsurugi");
+        assert_eq!(initial_theme(Some("opencode")), "tsurugi");
+        assert_eq!(initial_theme(Some("nord")), "nord");
     }
 
     /// `theme.test.tsx` "names the new theme opencode and the previous one opencode-classic".

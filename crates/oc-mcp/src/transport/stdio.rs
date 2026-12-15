@@ -121,6 +121,8 @@ impl StdioTransport {
             .kill_on_drop(true);
         #[cfg(unix)]
         command.process_group(0);
+        #[cfg(windows)]
+        command.creation_flags(0x0800_0000); // CREATE_NO_WINDOW: MCP servers must not open a console window
         let mut child = command.spawn().map_err(|error| spawn_error(&self.options.command, &error))?;
         let pid = child.id();
         let stdin = child.stdin.take();

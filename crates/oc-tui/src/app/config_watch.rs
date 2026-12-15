@@ -56,7 +56,7 @@ impl App {
             }
         }
         if old.theme_name() != self.config.theme_name() {
-            let name = self.config.theme_name().unwrap_or(crate::theme::DEFAULT_THEME).to_string();
+            let name = crate::theme::initial_theme(self.config.theme_name()).to_string();
             self.themes.set(&name);
         }
         self.themes.set_new_designs(self.config.new_designs());

@@ -306,7 +306,7 @@ fn probe_palette(_timeout_ms: u64, _caps: &mut crate::graphics::Caps) -> Option<
 fn resolve_theme(config: &crate::config::Config, directory: &str, colors: Option<&crate::theme::TerminalColors>, mono: bool) -> (RunTheme, crate::theme::Mode, String) {
     let detected = colors.and_then(crate::theme::terminal_mode);
     let mode = detected.unwrap_or(if config.theme_mode() == "light" { crate::theme::Mode::Light } else { crate::theme::Mode::Dark });
-    let name = config.theme_name().unwrap_or("opencode").to_string();
+    let name = crate::theme::initial_theme(config.theme_name()).to_string();
     if mono {
         return (mtheme::mono_theme(mode), mode, name);
     }
