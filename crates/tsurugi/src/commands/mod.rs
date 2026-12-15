@@ -121,10 +121,23 @@ async fn serve(global: &Global, input: &Input) -> anyhow::Result<i32> {
 
 fn on_start(reason: service::StartReason, previous: Option<&str>) {
     tracing::info!(reason = reason.as_str(), previousVersion = previous.unwrap_or(""), "background service starting");
-    write_stderr(match reason {
-        service::StartReason::VersionMismatch => "剣 Restarting background server (version mismatch)...\n",
-        service::StartReason::Missing => "剣 Starting background server...\n",
-    });
+    // Big block glyph left of the notice, like the upstream update splash: the "t" of the
+    // tsurugi wordmark halved into 3 terminal rows (`▀`/`▄`), text aligned to its top row.
+    let glyph = ["▄▄██▄▄", "▀▀██▀▀", "  ████"];
+    let text = match reason {
+        service::StartReason::VersionMismatch => "Restarting background server (version mismatch)...",
+        service::StartReason::Missing => "Starting background server...",
+    };
+    let mut out = String::new();
+    for (i, row) in glyph.iter().enumerate() {
+        out.push_str(row);
+        if i == 0 {
+            out.push_str("  ");
+            out.push_str(text);
+        }
+        out.push('\n');
+    }
+    write_stderr(&out);
 }
 
 fn tui_options(input: &Input, server: &connection::Resolved, requested_server: bool) -> oc_tui::TuiOptions {
