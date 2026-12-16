@@ -61,7 +61,9 @@ pub fn default_registration_path(channel: &str) -> PathBuf {
     let base = std::env::var_os("XDG_STATE_HOME")
         .map(PathBuf::from)
         .unwrap_or_else(|| std::env::home_dir().unwrap_or_default().join(".local").join("state"));
-    base.join("opencode").join(service_file_name(channel))
+    // tsurugi's own registration: sharing opencode's makes each client restart the other's
+    // service when their versions differ (a restart ping-pong).
+    base.join("tsurugi").join(service_file_name(channel))
 }
 
 /// Discovery contract written by a running service.
